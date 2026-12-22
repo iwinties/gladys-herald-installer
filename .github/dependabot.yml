@@ -3,9 +3,12 @@
 #
 #   - npm, weekly: the Gladys SDK first of all (new device categories and
 #     features arrive through it); the development tools share one PR;
-#   - GitHub Actions, monthly.
+#   - GitHub Actions, monthly;
+#   - the two Herald installers copied by the Dockerfile, daily. Their images
+#     come from the same project, so they skip the three days Dependabot waits
+#     before proposing a new version.
 #
-# The Docker base image is left out on purpose: `node:24-alpine` is a moving
+# The other Docker images are left out on purpose: `node:24-alpine` is a moving
 # tag, pulled fresh by every release build (latest Node 24 and Alpine patches),
 # and moving to the next Node major is a deliberate change (Dockerfile, CI
 # matrix and `engines` together).
@@ -24,3 +27,13 @@ updates:
     directory: /
     schedule:
       interval: monthly
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: daily
+    allow:
+      - dependency-name: 'iwinties/herald-*'
+    cooldown:
+      exclude:
+        - 'iwinties/herald-*'
