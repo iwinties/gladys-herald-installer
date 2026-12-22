@@ -1,0 +1,260 @@
+{
+  "manifest_version": 1,
+  "type": "device",
+  "name": "Herald Installer",
+  "description": {
+    "en": "Install Herald on Samsung and LG TVs, and keep it up to date.",
+    "fr": "Installez Herald sur les TV Samsung et LG, et gardez-le à jour."
+  },
+  "version": "0.0.0",
+  "docker_image": "ghcr.io/iwinties/gladys-herald-installer:0.0.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/iwinties/gladys-herald-installer/main/cover.png",
+  "categories": ["multimedia"],
+  "keywords": ["Tizen", "webOS", "Smart TV", "télévision"],
+  "transports": ["local"],
+  "network_discovery": [
+    {
+      "type": "ssdp",
+      "st": "ssdp:all"
+    }
+  ],
+  "config_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": {
+        "en": "Install Herald on a TV",
+        "fr": "Installer Herald sur une TV"
+      },
+      "description": {
+        "en": "Samsung TVs of 2018 or newer, and LG TVs with webOS 22 or newer. Start with \"Check a TV\". Once Herald is installed, pair the TV in the Herald integration.",
+        "fr": "TV Samsung de 2018 ou plus récentes, et TV LG avec webOS 22 ou plus récent. Commencez par « Vérifier une TV ». Une fois Herald installé, appairez la TV dans l'intégration Herald."
+      },
+      "links": [
+        {
+          "url": "https://github.com/iwinties/gladys-herald-installer",
+          "label": {
+            "en": "Step by step",
+            "fr": "Pas à pas"
+          }
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "key": "check_tv",
+      "label": {
+        "en": "Check a TV",
+        "fr": "Vérifier une TV"
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "address",
+          "type": "string",
+          "label": {
+            "en": "TV address",
+            "fr": "Adresse de la TV"
+          },
+          "required": false,
+          "placeholder": {
+            "en": "192.168.1.20",
+            "fr": "192.168.1.20"
+          },
+          "description": {
+            "en": "Leave empty to look for the TVs on your network.",
+            "fr": "Laissez vide pour chercher les TV sur votre réseau."
+          }
+        }
+      ]
+    },
+    {
+      "key": "install_samsung",
+      "label": {
+        "en": "Install on a Samsung TV",
+        "fr": "Installer sur une TV Samsung"
+      },
+      "timeout_seconds": 120,
+      "fields": [
+        {
+          "key": "steps",
+          "type": "section",
+          "label": {
+            "en": "Before you start",
+            "fr": "Avant de commencer"
+          },
+          "description": {
+            "en": "On the TV, open Apps and type 12345. Turn Developer Mode on and enter the IP address of Gladys (this page uses {{gladys_host}}). Hold Power for 5 seconds until the logo appears. The first time, also sign in to Samsung: you end up on a page that does not load, and its address goes below.",
+            "fr": "Sur la TV, ouvrez Apps et tapez 12345. Activez le mode développeur et saisissez l'adresse IP de Gladys (cette page utilise {{gladys_host}}). Maintenez Marche pendant 5 secondes jusqu'au logo. La première fois, connectez-vous aussi à Samsung : vous arrivez sur une page qui ne se charge pas, et son adresse va ci-dessous."
+          },
+          "links": [
+            {
+              "url": "https://account.samsung.com/mobile/account/check.do?serviceID=v285zxnl3h&actionID=StartOAuth2&accessToken=Y&redirect_uri=http://localhost:4794/signin/callback",
+              "label": {
+                "en": "Sign in to Samsung",
+                "fr": "Se connecter à Samsung"
+              }
+            }
+          ]
+        },
+        {
+          "key": "address",
+          "type": "string",
+          "label": {
+            "en": "TV address",
+            "fr": "Adresse de la TV"
+          },
+          "required": true,
+          "placeholder": {
+            "en": "192.168.1.20",
+            "fr": "192.168.1.20"
+          }
+        },
+        {
+          "key": "callback",
+          "type": "secret",
+          "label": {
+            "en": "Address of the page after signing in",
+            "fr": "Adresse de la page après la connexion"
+          },
+          "description": {
+            "en": "It starts with http://localhost:4794/. Leave it empty for a TV already set up here.",
+            "fr": "Elle commence par http://localhost:4794/. Laissez vide pour une TV déjà configurée ici."
+          }
+        },
+        {
+          "key": "auto_updates",
+          "type": "boolean",
+          "label": {
+            "en": "Keep Herald up to date",
+            "fr": "Maintenir Herald à jour"
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "key": "install_lg",
+      "label": {
+        "en": "Install on an LG TV",
+        "fr": "Installer sur une TV LG"
+      },
+      "timeout_seconds": 120,
+      "fields": [
+        {
+          "key": "steps",
+          "type": "section",
+          "label": {
+            "en": "Before you start",
+            "fr": "Avant de commencer"
+          },
+          "description": {
+            "en": "On the TV, install the Developer Mode app from the LG store and sign in with a free LG developer account. Turn Dev Mode Status on: the TV restarts. Open the app again and turn Key Server on.",
+            "fr": "Sur la TV, installez l'application Developer Mode depuis la boutique LG et connectez-vous avec un compte développeur LG gratuit. Activez Dev Mode Status : la TV redémarre. Rouvrez l'application et activez Key Server."
+          },
+          "links": [
+            {
+              "url": "https://webostv.developer.lge.com/develop/getting-started/developer-mode-app",
+              "label": {
+                "en": "Guide of LG",
+                "fr": "Guide de LG"
+              }
+            }
+          ]
+        },
+        {
+          "key": "address",
+          "type": "string",
+          "label": {
+            "en": "TV address",
+            "fr": "Adresse de la TV"
+          },
+          "required": true,
+          "placeholder": {
+            "en": "192.168.1.20",
+            "fr": "192.168.1.20"
+          }
+        },
+        {
+          "key": "passphrase",
+          "type": "secret",
+          "label": {
+            "en": "Passphrase",
+            "fr": "Passphrase"
+          },
+          "description": {
+            "en": "Shown in the Developer Mode app. Leave it empty for a TV already set up here.",
+            "fr": "Affichée dans l'application Developer Mode. Laissez vide pour une TV déjà configurée ici."
+          }
+        },
+        {
+          "key": "auto_updates",
+          "type": "boolean",
+          "label": {
+            "en": "Keep Herald up to date",
+            "fr": "Maintenir Herald à jour"
+          },
+          "default": true
+        }
+      ]
+    },
+    {
+      "key": "show_installations",
+      "label": {
+        "en": "Show the installations",
+        "fr": "Voir les installations"
+      },
+      "timeout_seconds": 60
+    },
+    {
+      "key": "uninstall",
+      "label": {
+        "en": "Uninstall Herald from a TV",
+        "fr": "Désinstaller Herald d'une TV"
+      },
+      "timeout_seconds": 120,
+      "fields": [
+        {
+          "key": "brand",
+          "type": "select",
+          "label": {
+            "en": "Brand",
+            "fr": "Marque"
+          },
+          "required": true,
+          "options": [
+            {
+              "value": "samsung",
+              "label": {
+                "en": "Samsung",
+                "fr": "Samsung"
+              }
+            },
+            {
+              "value": "lg",
+              "label": {
+                "en": "LG",
+                "fr": "LG"
+              }
+            }
+          ]
+        },
+        {
+          "key": "address",
+          "type": "string",
+          "label": {
+            "en": "TV address",
+            "fr": "Adresse de la TV"
+          },
+          "required": true,
+          "placeholder": {
+            "en": "192.168.1.20",
+            "fr": "192.168.1.20"
+          }
+        }
+      ]
+    }
+  ]
+}

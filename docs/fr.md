@@ -1,0 +1,81 @@
+# Herald Installer
+
+Cette intégration installe [Herald](https://github.com/iwinties/herald) sur les TV
+Samsung et LG, et le maintient à jour. La TV fonctionne ensuite avec
+[l'intégration Herald](https://github.com/iwinties/gladys-herald), qui affiche les
+notifications, questions et caméras de vos scènes.
+
+| TV      | Il vous faut                                                                                                                                                    |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Samsung | Une TV de 2018 ou plus récente, et un compte Samsung gratuit                                                                                                    |
+| LG      | webOS 22 ou plus récent, et un compte développeur LG gratuit                                                                                                    |
+| Autres  | Android TV, Google TV et Fire TV n'en ont pas besoin : voir [l'installation de Herald](https://github.com/iwinties/herald/blob/main/docs/SETUP.md) (en anglais) |
+
+Tout se trouve dans l'onglet **Configuration**. **Vérifier une TV** trouve les TV de
+votre réseau et indique ce qui manque encore sur chacune. Utilisez-le dès que vous
+avez un doute sur l'étape suivante.
+
+## Samsung
+
+1. Sur la TV, ouvrez **Apps** et tapez **12345**. Sur une télécommande sans chiffres,
+   appuyez d'abord sur le bouton **123**.
+2. Activez le **mode développeur**, et saisissez l'adresse IP de la machine de Gladys
+   comme **Host PC IP**.
+3. Maintenez **Marche** pendant 5 secondes, jusqu'au logo Samsung. La veille ne suffit
+   pas.
+4. Dans **Installer sur une TV Samsung**, ouvrez **Se connecter à Samsung**. Après la
+   connexion, le navigateur s'arrête sur une page qui ne se charge pas : c'est normal.
+   Copiez l'adresse complète de cette page. Elle commence par
+   `http://localhost:4794/`.
+5. Saisissez l'adresse de la TV, collez celle que vous avez copiée, et lancez
+   l'action.
+
+Une application a besoin d'un certificat que Samsung crée pour votre TV. Cette
+intégration le conserve : la connexion n'est nécessaire qu'une fois par TV, puis
+lorsque le certificat expire.
+
+## LG
+
+1. Sur la TV, installez l'application **Developer Mode** depuis la boutique LG.
+   Ouvrez-la et connectez-vous avec votre compte développeur LG.
+2. Activez **Dev Mode Status**. La TV redémarre.
+3. Rouvrez l'application et activez **Key Server**.
+4. Dans **Installer sur une TV LG**, saisissez l'adresse de la TV et la passphrase
+   affichée par l'application, puis lancez l'action.
+
+LG met fin au mode développeur après environ 1000 heures, et peut alors supprimer Herald. Cette
+intégration le renouvelle chaque jour : **laissez-la active**. **Voir les
+installations** indique combien de jours il reste.
+
+## Après l'installation
+
+Appairez la TV dans l'intégration Herald. Si Herald n'est pas encore ouvert sur la TV,
+ouvrez-le d'abord depuis ses applications.
+
+Avec **Maintenir Herald à jour**, les nouvelles versions s'installent toutes seules. La
+TV doit être allumée et le mode développeur doit rester activé.
+
+## Bon à savoir
+
+- Une installation qui dure plus de deux minutes continue toute seule : suivez-la avec
+  **Voir les installations**.
+- L'intégration communique avec vos TV sur votre réseau, avec GitHub pour télécharger
+  Herald, et avec Samsung ou LG pour le certificat ou le mode développeur.
+- Le certificat et les clés de vos TV restent dans le stockage de cette intégration.
+  **Désinstaller l'intégration les supprime.** Herald continue de fonctionner sur une
+  TV Samsung, mais pour le mettre à jour il faudra d'abord le supprimer de la TV, puis
+  l'appairer à nouveau.
+
+## En cas de problème
+
+- **La TV a refusé la connexion** : lancez **Vérifier une TV**. Sur une TV Samsung,
+  **Host PC IP** est souvent incorrect, ou la TV n'a pas été redémarrée en maintenant
+  **Marche**.
+- **Samsung n'a pas accepté cette adresse** : connectez-vous à nouveau, et collez
+  aussitôt la nouvelle adresse. Copiez-la en entier.
+- **Passphrase incorrecte** : c'est celle qu'affiche l'application Developer Mode, pas
+  le mot de passe de votre compte. Respectez les majuscules.
+- **Aucune TV trouvée** : allumez la TV, ou saisissez son adresse à la main. Une TV sur
+  un autre réseau ou VLAN n'est pas trouvée automatiquement.
+- **Herald a été installé avec un autre certificat** : supprimez Herald de la TV, puis
+  réinstallez-le.
