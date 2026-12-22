@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- LG installer 0.1.8: when Herald does not start after an LG TV was off, it now also
+  tries to open it quietly. This needs Herald 0.2.5 or later on the TV.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added
