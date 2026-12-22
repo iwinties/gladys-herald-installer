@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
 ### Changed
 
 - LG installer 0.1.8: when Herald does not start after an LG TV was off, it now also
@@ -15,5 +17,6 @@
 - Check a TV: find what is still missing before installing.
 - Daily updates, and renewal of the Developer Mode of LG TVs.
 
-[Unreleased]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/iwinties/gladys-herald-installer/releases/tag/v0.1.0
