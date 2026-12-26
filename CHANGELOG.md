@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-26
+
 ### Changed
 
 - Anything still to do or that went wrong shows in red, and only in your language. Green
@@ -27,6 +29,7 @@
 - Check a TV: find what is still missing before installing.
 - Daily updates, and renewal of the Developer Mode of LG TVs.
 
-[Unreleased]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/iwinties/gladys-herald-installer/releases/tag/v0.1.0
