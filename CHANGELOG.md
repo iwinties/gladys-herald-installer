@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Anything still to do or that went wrong shows in red, and only in your language. Green
+  now means that a TV is ready or that Herald is installed.
+- An empty field is asked for in plain words, instead of `fields.address: required`.
+- **Check a TV** says that an LG TV is ready when it already shared its key.
+- The links open the step by step guide itself, in English or French.
+- The guides explain how to create the LG account, which is also the developer account.
+- Samsung installer 0.1.5 and LG installer 0.1.10.
+
 ## [0.1.1] - 2026-12-22
 
 ### Changed

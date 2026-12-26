@@ -33,7 +33,12 @@ test('starts again after a crash', async (t) => {
   await installer.request('info');
   const { child } = installer;
   const exit = once(child, 'exit');
-  await assert.rejects(installer.request('crash'), /did not answer.* \/ .*n'a pas répondu/);
+  await assert.rejects(installer.request('crash'), {
+    text: {
+      en: 'The installer did not answer. Try again.',
+      fr: "Le programme d'installation n'a pas répondu. Réessayez.",
+    },
+  });
   await exit;
   assert.ok(await installer.request('info'));
   assert.notEqual(installer.child, child);
@@ -52,5 +57,10 @@ test('does not give the access to Gladys to the installer', async (t) => {
 test('an installer that cannot start is an error in both languages', async (t) => {
   const { directory } = await setup(t);
   const installer = new Installer({ name: 'x', command: '/nowhere', args: [], port: 1, directory });
-  await assert.rejects(installer.request('info'), /could not start.* \/ .*n'a pas pu démarrer/);
+  await assert.rejects(installer.request('info'), {
+    text: {
+      en: 'The installer could not start. Try again.',
+      fr: "Le programme d'installation n'a pas pu démarrer. Réessayez.",
+    },
+  });
 });

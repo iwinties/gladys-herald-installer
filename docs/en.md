@@ -8,12 +8,12 @@ notifications, questions and cameras from your scenes.
 | TV      | Needs                                                                                                                                     |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Samsung | A TV of 2018 or newer, and a free Samsung account                                                                                         |
-| LG      | webOS 22 or newer, and a free LG developer account                                                                                        |
+| LG      | webOS 22 or newer, and a free [LG account](#the-lg-account)                                                                               |
 | Others  | Android TV, Google TV and Fire TV do not need this: see the [setup of Herald](https://github.com/iwinties/herald/blob/main/docs/SETUP.md) |
 
 Everything is in the **Configuration** tab. **Check a TV** finds the TVs on your
 network and says what is still missing on each one. Use it whenever you are not
-sure of the next step.
+sure of the next step. A TV that is ready shows in green, anything still to do in red.
 
 ## Samsung
 
@@ -34,12 +34,32 @@ certificate expires.
 
 ## LG
 
-1. On the TV, install the **Developer Mode** app from the LG store. Open it and sign
-   in with your LG developer account.
+### The LG account
+
+There is only one LG account: the one that installs apps from the LG store is also your
+developer account, once you have signed in to the LG developer site.
+
+1. On a computer or a phone, open the
+   [sign-in page of the LG developer site](https://webostv.developer.lge.com/login).
+2. Sign in with your LG account. If you do not have one, choose **Sign up**: select your
+   country, accept the terms, enter an email address and a password, then open the link
+   LG sends you by email. Use an email address and a password rather than a Google
+   sign-in: the app on the TV asks for them.
+3. Sign in on that page once, and accept the developer terms if LG asks.
+
+### On the TV
+
+1. Install the **Developer Mode** app from the LG store. Open it and sign in with the
+   same email address and password.
 2. Turn **Dev Mode Status** on. The TV restarts.
 3. Open the app again and turn **Key Server** on.
 4. In **Install on an LG TV**, enter the address of the TV and the passphrase shown
-   by the app, then click **Run**.
+   by the app, then click **Run**. The passphrase has 6 characters, at the bottom left
+   of the app.
+
+LG describes the app in
+[its own guide](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app)
+(in English, written for developers).
 
 LG ends Developer Mode after about 1000 hours, and can then remove Herald. This integration
 renews it every day: **keep it running**. **Show the installations** tells how many
@@ -48,7 +68,9 @@ days are left.
 ## After the installation
 
 Pair the TV in the Herald integration. If Herald is not open on the TV yet, open it
-from its apps first.
+from its apps first. On an LG TV, a page named **Herald Settings** can open. It mentions
+Home Assistant and phones: with Gladys there is nothing to choose there. Start the
+pairing in Gladys, and the code appears on the TV.
 
 With **Keep Herald up to date** on, new versions are installed on their own. The TV
 must be on and Developer Mode must stay on.
@@ -69,6 +91,9 @@ must be on and Developer Mode must stay on.
   IP** is often wrong, or the TV was not restarted by holding **Power**.
 - **Samsung did not accept this address**: sign in again, and paste the new address
   at once. Copy it in full.
+- **The Developer Mode app refuses your LG account**: sign in once on the
+  [LG developer site](https://webostv.developer.lge.com/login) with the same account,
+  then try again on the TV.
 - **Wrong passphrase**: it is the one shown by the Developer Mode app, not the
   password of your account. Capital letters matter.
 - **No TV found**: turn the TV on, or enter its address by hand. A TV on another

@@ -2,6 +2,7 @@
 // key it shares while its Key Server is on. Developer Mode ends after 1000 hours
 // unless it is renewed: the installer does it every day while it is running.
 
+import { InstallerError } from './installer.js';
 import { UserError } from './text.js';
 
 const PAIR_AGAIN = [
@@ -43,18 +44,25 @@ export class Lg {
     this.installer = installer;
   }
 
+  /** Did the TV share its key before? Then Key Server can stay off. */
+  async known(host) {
+    const { tvs } = await this.installer.request('tvs');
+    return tvs.some((tv) => tv.host === host);
+  }
+
   /** What is still missing on the TV, or nothing when it is not an LG. */
   async check(host) {
     const tv = await this.installer.request('probe', { tv: host });
     if (tv.sshDevMode?.open) {
-      return tv.keyServerActive
+      return tv.keyServerActive || (await this.known(host))
         ? {
+            ok: true,
             en: `${host}: LG TV, ready. Continue with "Install on an LG TV".`,
             fr: `${host} : TV LG, prête. Continuez avec « Installer sur une TV LG ».`,
           }
         : {
-            en: `${host}: LG TV in Developer Mode. Turn Key Server on in the Developer Mode app, unless this TV is already known here.`,
-            fr: `${host} : TV LG en mode développeur. Activez Key Server dans l'application Developer Mode, sauf si cette TV est déjà connue ici.`,
+            en: `${host}: LG TV, Developer Mode is on. Now turn Key Server on in the Developer Mode app of the TV.`,
+            fr: `${host} : TV LG, le mode développeur est activé. Activez maintenant Key Server dans l'application Developer Mode de la TV.`,
           };
     }
     if (!tv.ssap?.reachable) return undefined;
@@ -103,6 +111,6 @@ export class Lg {
 }
 
 function explain({ code, message }) {
-  const [en, fr] = CODES[code] ?? [message, message];
-  return new UserError(en, fr);
+  const known = CODES[code];
+  return known ? new UserError(...known) : new InstallerError(message, code);
 }

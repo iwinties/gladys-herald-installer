@@ -8,12 +8,13 @@ notifications, questions et caméras de vos scènes.
 | TV      | Il vous faut                                                                                                                                                    |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Samsung | Une TV de 2018 ou plus récente, et un compte Samsung gratuit                                                                                                    |
-| LG      | webOS 22 ou plus récent, et un compte développeur LG gratuit                                                                                                    |
+| LG      | webOS 22 ou plus récent, et un [compte LG](#le-compte-lg) gratuit                                                                                               |
 | Autres  | Android TV, Google TV et Fire TV n'en ont pas besoin : voir [l'installation de Herald](https://github.com/iwinties/herald/blob/main/docs/SETUP.md) (en anglais) |
 
 Tout se trouve dans l'onglet **Configuration**. **Vérifier une TV** trouve les TV de
 votre réseau et indique ce qui manque encore sur chacune. Utilisez-le dès que vous
-avez un doute sur l'étape suivante.
+avez un doute sur l'étape suivante. Une TV prête s'affiche en vert, ce qui reste à faire
+en rouge.
 
 ## Samsung
 
@@ -36,12 +37,35 @@ lorsque le certificat expire.
 
 ## LG
 
-1. Sur la TV, installez l'application **Developer Mode** depuis la boutique LG.
-   Ouvrez-la et connectez-vous avec votre compte développeur LG.
+### Le compte LG
+
+Il n'y a qu'un seul compte LG : celui qui installe les applications de la boutique LG est
+aussi votre compte développeur, une fois que vous vous êtes connecté au site développeur
+de LG.
+
+1. Sur un ordinateur ou un téléphone, ouvrez la
+   [page de connexion du site développeur de LG](https://webostv.developer.lge.com/login).
+2. Connectez-vous avec votre compte LG. Si vous n'en avez pas, choisissez
+   **Inscription** : sélectionnez votre pays, acceptez les conditions, saisissez une
+   adresse e-mail et un mot de passe, puis ouvrez le lien que LG vous envoie par e-mail.
+   Préférez une adresse e-mail et un mot de passe à la connexion avec Google :
+   l'application de la TV les demande.
+3. Connectez-vous une fois sur cette page, et acceptez les conditions développeur si LG
+   les affiche.
+
+### Sur la TV
+
+1. Installez l'application **Developer Mode** depuis la boutique LG. Ouvrez-la et
+   connectez-vous avec la même adresse e-mail et le même mot de passe.
 2. Activez **Dev Mode Status**. La TV redémarre.
 3. Rouvrez l'application et activez **Key Server**.
 4. Dans **Installer sur une TV LG**, saisissez l'adresse de la TV et la passphrase
-   affichée par l'application, puis lancez l'action.
+   affichée par l'application, puis lancez l'action. La passphrase compte 6 caractères,
+   en bas à gauche de l'application.
+
+LG décrit l'application dans
+[son propre guide](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app)
+(en anglais, écrit pour les développeurs).
 
 LG met fin au mode développeur après environ 1000 heures, et peut alors supprimer Herald. Cette
 intégration le renouvelle chaque jour : **laissez-la active**. **Voir les
@@ -50,7 +74,9 @@ installations** indique combien de jours il reste.
 ## Après l'installation
 
 Appairez la TV dans l'intégration Herald. Si Herald n'est pas encore ouvert sur la TV,
-ouvrez-le d'abord depuis ses applications.
+ouvrez-le d'abord depuis ses applications. Sur une TV LG, une page **Herald Settings**
+peut s'ouvrir. Elle parle de Home Assistant et des téléphones : avec Gladys, il n'y a rien
+à y choisir. Lancez l'appairage dans Gladys, et le code s'affiche sur la TV.
 
 Avec **Maintenir Herald à jour**, les nouvelles versions s'installent toutes seules. La
 TV doit être allumée et le mode développeur doit rester activé.
@@ -73,6 +99,9 @@ TV doit être allumée et le mode développeur doit rester activé.
   **Marche**.
 - **Samsung n'a pas accepté cette adresse** : connectez-vous à nouveau, et collez
   aussitôt la nouvelle adresse. Copiez-la en entier.
+- **L'application Developer Mode refuse votre compte LG** : connectez-vous une fois sur le
+  [site développeur de LG](https://webostv.developer.lge.com/login) avec le même compte,
+  puis réessayez sur la TV.
 - **Passphrase incorrecte** : c'est celle qu'affiche l'application Developer Mode, pas
   le mot de passe de votre compte. Respectez les majuscules.
 - **Aucune TV trouvée** : allumez la TV, ou saisissez son adresse à la main. Une TV sur

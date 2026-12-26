@@ -38,6 +38,7 @@ const probes = {
 }[brand];
 
 const updates = new Map();
+const paired = new Set();
 // Like the real ones, it remembers that updates were turned off.
 const disabled = new Set();
 const idOf = (host) => (brand === 'lg' ? `id-${host}` : host);
@@ -58,8 +59,10 @@ const routes = {
     if (!callbackInput.includes('code=')) throw refuse(400, 'The callback has no access token');
     return {};
   },
-  'tvs/pair-key'({ passphrase }) {
+  tvs: () => ({ tvs: [...paired].map((host) => ({ id: idOf(host), host })) }),
+  'tvs/pair-key'({ host, passphrase }) {
     if (passphrase === 'WRONG1') throw refuse(400, 'Failed to decrypt', 'INVALID_PASSPHRASE');
+    paired.add(host);
     return {};
   },
   install({ tvIp, tv, autoUpdates }) {

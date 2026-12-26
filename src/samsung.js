@@ -49,6 +49,7 @@ export class Samsung {
     if (state === 'Unreachable') return undefined;
     if (state === 'Ready') {
       return {
+        ok: true,
         en: `${name}: Samsung TV, ready. Continue with "Install on a Samsung TV".`,
         fr: `${name} : TV Samsung, prête. Continuez avec « Installer sur une TV Samsung ».`,
       };

@@ -33,10 +33,17 @@
       },
       "links": [
         {
-          "url": "https://github.com/iwinties/gladys-herald-installer",
+          "url": "https://github.com/iwinties/gladys-herald-installer/blob/main/docs/fr.md",
+          "label": {
+            "en": "Step by step (in French)",
+            "fr": "Pas à pas"
+          }
+        },
+        {
+          "url": "https://github.com/iwinties/gladys-herald-installer/blob/main/docs/en.md",
           "label": {
             "en": "Step by step",
-            "fr": "Pas à pas"
+            "fr": "Pas à pas (en anglais)"
           }
         }
       ]
@@ -96,6 +103,20 @@
                 "en": "Sign in to Samsung",
                 "fr": "Se connecter à Samsung"
               }
+            },
+            {
+              "url": "https://github.com/iwinties/gladys-herald-installer/blob/main/docs/fr.md#samsung",
+              "label": {
+                "en": "Step by step (in French)",
+                "fr": "Pas à pas"
+              }
+            },
+            {
+              "url": "https://github.com/iwinties/gladys-herald-installer/blob/main/docs/en.md#samsung",
+              "label": {
+                "en": "Step by step",
+                "fr": "Pas à pas (en anglais)"
+              }
             }
           ]
         },
@@ -106,7 +127,6 @@
             "en": "TV address",
             "fr": "Adresse de la TV"
           },
-          "required": true,
           "placeholder": {
             "en": "192.168.1.20",
             "fr": "192.168.1.20"
@@ -151,15 +171,29 @@
             "fr": "Avant de commencer"
           },
           "description": {
-            "en": "On the TV, install the Developer Mode app from the LG store and sign in with a free LG developer account. Turn Dev Mode Status on: the TV restarts. Open the app again and turn Key Server on.",
-            "fr": "Sur la TV, installez l'application Developer Mode depuis la boutique LG et connectez-vous avec un compte développeur LG gratuit. Activez Dev Mode Status : la TV redémarre. Rouvrez l'application et activez Key Server."
+            "en": "On the TV, install the Developer Mode app from the LG store. Sign in there with your LG account: it is the same account everywhere, but you must sign in once on the LG developer site first, with the link below. Turn Dev Mode Status on: the TV restarts. Open the app again and turn Key Server on.",
+            "fr": "Sur la TV, installez l'application Developer Mode depuis la boutique LG. Connectez-vous-y avec votre compte LG : c'est le même compte partout, mais il faut d'abord se connecter une fois au site développeur de LG, avec le lien ci-dessous. Activez Dev Mode Status : la TV redémarre. Rouvrez l'application et activez Key Server."
           },
           "links": [
             {
-              "url": "https://webostv.developer.lge.com/develop/getting-started/developer-mode-app",
+              "url": "https://webostv.developer.lge.com/login",
               "label": {
-                "en": "Guide of LG",
-                "fr": "Guide de LG"
+                "en": "Create or sign in to the LG account",
+                "fr": "Créer le compte LG ou s'y connecter"
+              }
+            },
+            {
+              "url": "https://github.com/iwinties/gladys-herald-installer/blob/main/docs/fr.md#lg",
+              "label": {
+                "en": "Step by step (in French)",
+                "fr": "Pas à pas"
+              }
+            },
+            {
+              "url": "https://github.com/iwinties/gladys-herald-installer/blob/main/docs/en.md#lg",
+              "label": {
+                "en": "Step by step",
+                "fr": "Pas à pas (en anglais)"
               }
             }
           ]
@@ -171,7 +205,6 @@
             "en": "TV address",
             "fr": "Adresse de la TV"
           },
-          "required": true,
           "placeholder": {
             "en": "192.168.1.20",
             "fr": "192.168.1.20"
@@ -223,7 +256,6 @@
             "en": "Brand",
             "fr": "Marque"
           },
-          "required": true,
           "options": [
             {
               "value": "samsung",
@@ -248,7 +280,6 @@
             "en": "TV address",
             "fr": "Adresse de la TV"
           },
-          "required": true,
           "placeholder": {
             "en": "192.168.1.20",
             "fr": "192.168.1.20"

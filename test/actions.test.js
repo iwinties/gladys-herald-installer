@@ -4,18 +4,32 @@ import { setup } from './helpers/setup.js';
 
 const CALLBACK = 'http://localhost:4794/signin/callback?code=secret-code';
 
-test('a TV that is checked says what to do next', async (t) => {
+test('a TV that is checked says what to do next, in red until it is ready', async (t) => {
   const { run } = await setup(t);
-  const check = async (id) => run('check_tv', { address: `192.168.1.${id}` });
+  const check = async (id) => {
+    const answer = await run('check_tv', { address: `192.168.1.${id}` });
+    assert.equal(answer.red, ![20, 40].includes(id), answer.en);
+    return answer;
+  };
   assert.match((await check(20)).en, /^Lounge \(192\.168\.1\.20\): Samsung TV, ready\./);
   assert.match((await check(21)).en, /Samsung TV, Developer Mode is off/);
   assert.match((await check(22)).fr, /mode développeur pour 192\.168\.1\.99/);
   assert.match((await check(23)).en, /2018 or newer/);
   assert.match((await check(24)).en, /no Samsung or LG TV answers/);
   assert.match((await check(40)).en, /LG TV, ready/);
-  assert.match((await check(41)).en, /Turn Key Server on/);
+  assert.match((await check(41)).en, /Now turn Key Server on/);
   assert.match((await check(42)).fr, /TV LG, le mode développeur est désactivé/);
   assert.match((await check(9)).fr, /aucune TV Samsung ou LG ne répond/);
+});
+
+test('an LG TV that shared its key is ready without Key Server', async (t) => {
+  const { run } = await setup(t);
+  const tv = { address: '192.168.1.41' };
+  assert.equal((await run('check_tv', tv)).red, true);
+  await run('install_lg', { ...tv, passphrase: 'ABC123' });
+  const answer = await run('check_tv', tv);
+  assert.equal(answer.red, false);
+  assert.match(answer.fr, /TV LG, prête/);
 });
 
 test('without an address, Gladys looks for the TVs', async (t) => {
@@ -36,15 +50,41 @@ test('without an address, Gladys looks for the TVs', async (t) => {
   assert.match(fr, /TV Samsung, prête[^]*TV LG, prête/);
 });
 
-test('no TV on the network is an error in both languages', async (t) => {
+test('several TVs each say whether they are ready', async (t) => {
+  const answer = (id, headers) => ({ source_ip: `192.168.1.${id}`, source_port: 1900, headers });
+  const lg = 'SERVER: WebOS/4.1.0 UPnP/1.0';
+  const one = await setup(t, { ssdp: [answer(40, lg), answer(42, lg)] });
+  const mixed = await one.run('check_tv');
+  assert.equal(mixed.red, false);
+  assert.match(mixed.en, /^✅ 192\.168\.1\.40.*\n❌ 192\.168\.1\.42/);
+
+  const none = await setup(t, { ssdp: [answer(41, lg), answer(42, lg)] });
+  assert.equal((await none.run('check_tv')).red, true);
+});
+
+test('no TV on the network is an error', async (t) => {
   const { run } = await setup(t);
-  assert.match((await run('check_tv')).error, /No TV found.* \/ Aucune TV trouvée/);
+  const answer = await run('check_tv');
+  assert.equal(answer.red, true);
+  assert.match(answer.fr, /^Aucune TV trouvée/);
+});
+
+// Gladys itself would only say "fields.address: required".
+test('a field left empty is asked for in plain words', async (t) => {
+  const { run } = await setup(t);
+  for (const action of ['install_samsung', 'install_lg']) {
+    const answer = await run(action);
+    assert.equal(answer.red, true);
+    assert.match(answer.fr, /Saisissez l'adresse IP de la TV/);
+  }
+  assert.match((await run('uninstall', { address: '192.168.1.40' })).fr, /^Choisissez la marque/);
+  assert.match((await run('uninstall', { brand: 'lg' })).fr, /^Saisissez l'adresse IP/);
 });
 
 test('an address that is not one is refused before anything starts', async (t) => {
   const { run, installers } = await setup(t);
   for (const address of ['', '--help', 'http://192.168.1.20', '192.168.1.20/x', undefined]) {
-    assert.match((await run('install_lg', { address })).error, /Enter the IP address/);
+    assert.match((await run('install_lg', { address })).en, /Enter the IP address/);
   }
   assert.equal(installers.lg.used, false);
 });
@@ -113,10 +153,9 @@ test('updates turned off, or stopped, come back with a new installation', async 
     assert.equal(await upToDate(), true, brand);
 
     await installers[brand].request('stop', { host: address });
-    assert.match(
-      (await run('show_installations')).en,
-      /updates have stopped.*install Herald again/,
-    );
+    const stopped = await run('show_installations');
+    assert.equal(stopped.red, true);
+    assert.match(stopped.en, /updates have stopped.*install Herald again/);
     await install();
     assert.equal(await upToDate(), true, brand);
 
@@ -131,18 +170,18 @@ test('updates turned off, or stopped, come back with a new installation', async 
 test('each known problem has its own message', async (t) => {
   const { run } = await setup(t);
   const samsung = async (id, callback) =>
-    (await run('install_samsung', { address: `192.168.1.${id}`, callback })).error;
+    (await run('install_samsung', { address: `192.168.1.${id}`, callback })).en;
   const lg = async (id, passphrase) =>
-    (await run('install_lg', { address: `192.168.1.${id}`, passphrase })).error;
+    (await run('install_lg', { address: `192.168.1.${id}`, passphrase })).en;
 
   assert.match(await samsung(20, 'http://localhost:4794/'), /Samsung did not accept this address/);
-  assert.match(await samsung(30), /needs a Samsung certificate.* \/ .*certificat Samsung/);
+  assert.match(await samsung(30), /needs a Samsung certificate/);
   assert.match(await samsung(31), /2018 or newer/);
   assert.match(await samsung(32), /refused the connection.*"Check a TV"/);
   assert.match(await samsung(33), /No space left on the TV/);
   assert.match(await samsung(35), /Another installation is running/);
 
-  assert.match(await lg(40, 'WRONG1'), /Wrong passphrase.* \/ Passphrase incorrecte/);
+  assert.match(await lg(40, 'WRONG1'), /^Wrong passphrase/);
   assert.match(await lg(30), /Key Server is on/);
   assert.match(await lg(31), /webOS 22 or newer/);
   assert.match(await lg(32), /refused the connection.*"Check a TV"/);
@@ -173,12 +212,10 @@ test('uninstalls', async (t) => {
   const tv = { address: '192.168.1.20' };
   await run('install_samsung', tv);
   assert.match((await run('uninstall', { brand: 'samsung', ...tv })).en, /removed from 192/);
-  assert.equal((await run('show_installations')).fr, "Rien n'est encore installé.");
-  assert.match(
-    (await run('uninstall', { brand: 'samsung', ...tv })).error,
-    /refused the connection/,
-  );
-  assert.match((await run('uninstall', { brand: 'lg', ...tv })).error, /Key Server is on/);
+  const { fr, red } = await run('show_installations');
+  assert.deepEqual([fr, red], ["Rien n'est encore installé.", true]);
+  assert.match((await run('uninstall', { brand: 'samsung', ...tv })).en, /refused the connection/);
+  assert.match((await run('uninstall', { brand: 'lg', ...tv })).en, /Key Server is on/);
 });
 
 test('nothing starts before it is needed, and what was used starts again', async (t) => {

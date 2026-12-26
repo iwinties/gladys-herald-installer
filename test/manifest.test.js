@@ -33,3 +33,10 @@ test('every text is in English and French', () => {
   };
   visit(manifest, 'manifest');
 });
+
+test('no field is required by Gladys, whose message only names the key', () => {
+  const required = manifest.actions.flatMap(({ key, fields = [] }) =>
+    fields.filter((field) => field.required).map((field) => `${key}.${field.key}`),
+  );
+  assert.deepEqual(required, []);
+});

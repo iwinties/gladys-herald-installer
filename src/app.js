@@ -5,7 +5,7 @@ import { createLogger } from '@gladysassistant/integration-sdk';
 import { Installer } from './installer.js';
 import { Lg } from './lg.js';
 import { Samsung } from './samsung.js';
-import { UserError } from './text.js';
+import { UserError, answer, together } from './text.js';
 
 const logger = createLogger({ name: 'installer' });
 
@@ -26,11 +26,6 @@ function readHost(input) {
   }
   return host;
 }
-
-const lines = (messages) => ({
-  en: messages.map(({ en }) => en).join('\n'),
-  fr: messages.map(({ fr }) => fr).join('\n'),
-});
 
 export function createInstallers(directory = '/data') {
   return {
@@ -87,12 +82,11 @@ export function createApp(
   async function checkTv({ address }) {
     if (text(address)) {
       const host = readHost(address);
-      return (
-        (await check(host)) ?? {
-          en: `${host}: no Samsung or LG TV answers. Check that the TV is on, and its address in its network settings.`,
-          fr: `${host} : aucune TV Samsung ou LG ne répond. Vérifiez que la TV est allumée, et son adresse dans ses paramètres réseau.`,
-        }
-      );
+      const found = (await check(host)) ?? {
+        en: `${host}: no Samsung or LG TV answers. Check that the TV is on, and its address in its network settings.`,
+        fr: `${host} : aucune TV Samsung ou LG ne répond. Vérifiez que la TV est allumée, et son adresse dans ses paramètres réseau.`,
+      };
+      return together([found]);
     }
     // Containers cannot search the network: Gladys does it. It takes a single
     // search target, so everything answers, and the headers tell the brand.
@@ -106,7 +100,7 @@ export function createApp(
         'Aucune TV trouvée. Allumez-la et réessayez, ou saisissez son adresse.',
       );
     }
-    return lines(messages);
+    return together(messages);
   }
 
   /** The TVs of one brand: what goes on, what failed, and what is there. */
@@ -115,7 +109,7 @@ export function createApp(
     const messages = new Map();
     for (const host of installer.jobs.keys()) {
       try {
-        messages.set(host, report(brand, host, await installer.job(host)));
+        messages.set(host, { ok: true, ...report(brand, host, await installer.job(host)) });
       } catch (error) {
         const { en, fr } = error.text ?? { en: error.message, fr: error.message };
         messages.set(host, { en: `${host}: ${en}`, fr: `${host} : ${fr}` });
@@ -133,6 +127,7 @@ export function createApp(
         fr: ` Mode développeur : ${days} jours restants, renouvelé chaque jour.`,
       };
       messages.set(host, {
+        ok: !stopped,
         en: `${host}: Herald ${version}, ${state.en}${mode?.en ?? ''}`,
         fr: `${host} : Herald ${version}, ${state.fr}${mode?.fr ?? ''}`,
       });
@@ -144,9 +139,9 @@ export function createApp(
     const used = Object.keys(installers).filter((brand) => installers[brand].used);
     const messages = (await Promise.all(used.map(listTvs))).flat();
     if (messages.length === 0) {
-      return { en: 'Nothing is installed yet.', fr: "Rien n'est encore installé." };
+      throw new UserError('Nothing is installed yet.', "Rien n'est encore installé.");
     }
-    return lines(messages);
+    return together(messages);
   }
 
   const install = (brand, readOptions) => async (fields) => {
@@ -168,6 +163,9 @@ export function createApp(
     install_lg: install('lg', ({ passphrase }) => ({ passphrase: text(passphrase) })),
     show_installations: installations,
     uninstall: async ({ brand, address }) => {
+      if (!brands[brand]) {
+        throw new UserError('Choose the brand of the TV.', 'Choisissez la marque de la TV.');
+      }
       const host = readHost(address);
       await brands[brand].uninstall(host);
       installers[brand].jobs.delete(host);
@@ -178,7 +176,7 @@ export function createApp(
     },
   };
   for (const [key, run] of Object.entries(actions)) {
-    gladys.onAction(key, (fields) => run(fields ?? {}));
+    gladys.onAction(key, (fields) => answer(() => run(fields ?? {})));
   }
   gladys.on('connected', () =>
     gladys

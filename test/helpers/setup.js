@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -44,10 +45,13 @@ export async function setup(t, { ssdp = [], answerWithin } = {}) {
   });
   await gladys.connect();
 
-  /** The English and French answers of an action, or its error. */
+  /** What an action answers, in English and French. Gladys shows an error in red. */
   async function run(action, fields) {
     const ack = await gladys.fake.action(action, fields);
-    return ack.success ? ack.data.message : { error: ack.error };
+    const said = ack.success ? ack.data.message : ack.error;
+    // One language would reach everyone, and a joined text would show both.
+    assert.ok(said.en && said.fr && !said.en.includes(said.fr), JSON.stringify(said));
+    return { ...said, red: !ack.success };
   }
   /** What an installer was asked, in order. */
   const requests = (brand) => {

@@ -13,10 +13,10 @@ const START_TIMEOUT = 40_000;
 // The states in which an installer no longer updates a TV by itself.
 const STOPPED = ['attention', 'repair', 'boot_attention'];
 
-/** What an installer refused, with its own code. Its text is in English. */
+/** What an installer refused, with its own code. Its text is only in English. */
 export class InstallerError extends UserError {
   constructor(message, code) {
-    super(message, message);
+    super(message, `Réponse du programme d'installation : ${message}`);
     this.code = code;
   }
 }
