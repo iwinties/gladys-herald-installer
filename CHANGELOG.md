@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-30
+
 ### Changed
 
 - Fixed the Samsung sign-in instructions and field wording: Samsung sends its sign-in
@@ -40,7 +42,8 @@
 - Check a TV: find what is still missing before installing.
 - Daily updates, and renewal of the Developer Mode of LG TVs.
 
-[Unreleased]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/iwinties/gladys-herald-installer/releases/tag/v0.1.0
