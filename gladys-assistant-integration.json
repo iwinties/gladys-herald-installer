@@ -93,8 +93,8 @@
             "fr": "Avant de commencer"
           },
           "description": {
-            "en": "On the TV, open Apps and type 12345. Turn Developer Mode on and enter the IP address of Gladys (this page uses {{gladys_host}}). Hold Power for 5 seconds until the logo appears. The first time, also sign in to Samsung: you end up on a page that does not load, and its address goes below.",
-            "fr": "Sur la TV, ouvrez Apps et tapez 12345. Activez le mode développeur et saisissez l'adresse IP de Gladys (cette page utilise {{gladys_host}}). Maintenez Marche pendant 5 secondes jusqu'au logo. La première fois, connectez-vous aussi à Samsung : vous arrivez sur une page qui ne se charge pas, et son adresse va ci-dessous."
+            "en": "On the TV, open Apps and type 12345. Turn Developer Mode on and enter the IP address of Gladys (this page uses {{gladys_host}}). Hold Power for 5 seconds until the logo appears. The first time, also sign in to Samsung and copy the sign-in response from your browser (not only the http://localhost:4794/ address): follow \"Step by step\" below.",
+            "fr": "Sur la TV, ouvrez Apps et tapez 12345. Activez le mode développeur et saisissez l'adresse IP de Gladys (cette page utilise {{gladys_host}}). Maintenez Marche pendant 5 secondes jusqu'au logo. La première fois, connectez-vous aussi à Samsung et copiez la réponse de connexion depuis votre navigateur (pas seulement l'adresse http://localhost:4794/) : suivez « Pas à pas » ci-dessous."
           },
           "links": [
             {
@@ -136,12 +136,12 @@
           "key": "callback",
           "type": "secret",
           "label": {
-            "en": "Address of the page after signing in",
-            "fr": "Adresse de la page après la connexion"
+            "en": "Samsung sign-in response",
+            "fr": "Réponse de connexion Samsung"
           },
           "description": {
-            "en": "It starts with http://localhost:4794/. Leave it empty for a TV already set up here.",
-            "fr": "Elle commence par http://localhost:4794/. Laissez vide pour une TV déjà configurée ici."
+            "en": "Copied from your browser after signing in (see \"Step by step\"; http://localhost:4794/signin/callback alone is not enough). Leave empty for a TV already set up here.",
+            "fr": "Copiée depuis votre navigateur après la connexion (voir « Pas à pas » ; http://localhost:4794/signin/callback seule ne suffit pas). Laissez vide pour une TV déjà configurée ici."
           }
         },
         {

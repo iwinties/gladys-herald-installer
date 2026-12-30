@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Fixed the Samsung sign-in instructions and field wording: Samsung sends its sign-in
+  response in the background rather than in the `http://localhost:4794/signin/callback`
+  address bar.
+- Pasting only the bare `http://localhost:4794/signin/callback` address now shows a clear
+  message in English or French pointing to the step by step guide.
+- Samsung installer 0.1.6: accepts `Copy as cURL`, `Copy as fetch`, PowerShell, raw POST
+  bodies, and Form Data rows pasted from browser developer tools, and adds
+  `herald-tizen-installer cert capture`.
+
 ## [0.1.2] - 2026-12-26
 
 ### Changed

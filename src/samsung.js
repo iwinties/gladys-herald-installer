@@ -1,5 +1,5 @@
 // Samsung TVs. An app needs a certificate of Samsung made for the TV it goes
-// to: the user signs in to Samsung, and gives us the address they end up on.
+// to: the user signs in to Samsung, and gives us the sign-in response Samsung sends.
 
 import { InstallerError } from './installer.js';
 import { UserError } from './text.js';
@@ -12,8 +12,13 @@ const REBOOT = {
 };
 
 const NEW_CERTIFICATE = [
-  'This TV needs a Samsung certificate. Sign in with the link above, then paste the address of the page.',
-  "Cette TV a besoin d'un certificat Samsung. Connectez-vous avec le lien ci-dessus, puis collez l'adresse de la page.",
+  'This TV needs a Samsung certificate. Sign in with the link above, then paste the sign-in response (see "Step by step").',
+  "Cette TV a besoin d'un certificat Samsung. Connectez-vous avec le lien ci-dessus, puis collez la réponse de connexion (voir « Pas à pas »).",
+];
+
+const BARE_CALLBACK_URL = [
+  'That is only the return address (http://localhost:4794/signin/callback), without Samsung\'s sign-in data. Samsung sends it in the background, not in the address bar. Follow "Step by step" to copy it.',
+  "Ce n'est que l'adresse de retour (http://localhost:4794/signin/callback), sans les données de connexion de Samsung. Samsung les envoie en arrière-plan, pas dans la barre d'adresse. Suivez « Pas à pas » pour la copier.",
 ];
 
 const REFUSED = [
@@ -75,6 +80,9 @@ export class Samsung {
 
   async install(host, { callback, autoUpdates, deadline }) {
     if (callback) {
+      if (isBareCallbackUrl(callback)) {
+        throw new UserError(...BARE_CALLBACK_URL);
+      }
       try {
         const body = {
           callbackInput: callback,
@@ -114,14 +122,37 @@ export class Samsung {
   }
 }
 
+function isBareCallbackUrl(value) {
+  if (!/^https?:\/\/\S+$/i.test(value)) return false;
+  try {
+    const url = new URL(value);
+    if (url.search.length > 1 || url.hash.length > 1) return false;
+    const path = url.pathname.replace(/\/+$/, '').toLowerCase();
+    const host = url.hostname.toLowerCase();
+    return (
+      path === '/signin/callback' ||
+      (url.port === '4794' &&
+        (host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1'))
+    );
+  } catch {
+    return false;
+  }
+}
+
 function explain(error) {
   if (/SDB connection|connecting to SDB/i.test(error.message)) {
     return new UserError(...REFUSED);
   }
+  if (
+    error.code === 'bare_callback_url' ||
+    /bare return address|no sign-in data/i.test(error.message)
+  ) {
+    return new UserError(...BARE_CALLBACK_URL);
+  }
   if (/callback|oauth|access.?token/i.test(error.message)) {
     return new UserError(
-      'Samsung did not accept this address. Sign in again, and paste the new address at once.',
-      "Samsung n'a pas accepté cette adresse. Connectez-vous à nouveau, et collez aussitôt la nouvelle adresse.",
+      'Samsung did not accept this sign-in response. Sign in again, copy the response (see "Step by step"), and paste it at once.',
+      "Samsung n'a pas accepté cette réponse de connexion. Connectez-vous à nouveau, copiez la réponse (voir « Pas à pas »), et collez-la aussitôt.",
     );
   }
   return error;

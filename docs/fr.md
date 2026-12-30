@@ -24,12 +24,28 @@ en rouge.
    comme **Host PC IP**.
 3. Maintenez **Marche** pendant 5 secondes, jusqu'au logo Samsung. La veille ne suffit
    pas.
-4. Dans **Installer sur une TV Samsung**, ouvrez **Se connecter à Samsung**. Après la
-   connexion, le navigateur s'arrête sur une page qui ne se charge pas : c'est normal.
-   Copiez l'adresse complète de cette page. Elle commence par
-   `http://localhost:4794/`.
-5. Saisissez l'adresse de la TV, collez celle que vous avez copiée, et lancez
-   l'action.
+4. Pour la première installation, il faut récupérer la réponse de connexion de Samsung.
+   Après la connexion, Samsung n'ajoute pas les données dans la barre d'adresse : il les
+   envoie en arrière-plan à `http://localhost:4794/signin/callback` (qui ne se charge pas,
+   c'est normal). L'adresse seule ne suffit donc pas.
+
+   **Avec Chrome, Edge ou Brave :**
+   1. Ouvrez un nouvel onglet, appuyez sur **F12**, cliquez sur **Réseau** et cochez
+      **Conserver le journal**.
+   2. Faites un clic droit sur **Se connecter à Samsung** dans Gladys, copiez le lien,
+      collez-le dans cet onglet et connectez-vous.
+   3. Dans l'onglet **Réseau**, faites un clic droit sur la ligne rouge `callback`, puis
+      choisissez **Copier** -> **Copier en tant que cURL** (ou cliquez sur `callback` ->
+      **Charge utile** -> **Afficher la source** sous _Données du formulaire_ et copiez
+      toute la ligne).
+
+   **Avec Firefox ou Safari :** utilisez Chrome, Edge ou Brave pour cette connexion unique,
+   ou lancez `herald-tizen-installer cert capture` sur votre ordinateur (version `0.1.6` ou
+   plus récente) pour obtenir un bouton Copier en un clic.
+
+5. Saisissez l'adresse de la TV, collez ce que vous avez copié dans **Réponse de connexion
+   Samsung**, puis lancez l'action. Gardez ce texte privé : il est utilisé une seule fois
+   en mémoire pour créer le certificat.
 
 Une application a besoin d'un certificat que Samsung crée pour votre TV. Cette
 intégration le conserve : la connexion n'est nécessaire qu'une fois par TV, puis
@@ -97,8 +113,12 @@ TV doit être allumée et le mode développeur doit rester activé.
 - **La TV a refusé la connexion** : lancez **Vérifier une TV**. Sur une TV Samsung,
   **Host PC IP** est souvent incorrect, ou la TV n'a pas été redémarrée en maintenant
   **Marche**.
-- **Samsung n'a pas accepté cette adresse** : connectez-vous à nouveau, et collez
-  aussitôt la nouvelle adresse. Copiez-la en entier.
+- **Ce n'est que l'adresse de retour (`http://localhost:4794/signin/callback`)** : Samsung
+  envoie les données en arrière-plan, pas dans la barre d'adresse. Suivez l'étape 4
+  ci-dessus pour copier la ligne `callback` (en tant que cURL ou depuis **Charge utile ->
+  Afficher la source**).
+- **Samsung n'a pas accepté cette réponse de connexion** : connectez-vous à nouveau,
+  copiez la nouvelle réponse en entier, et collez-la aussitôt.
 - **L'application Developer Mode refuse votre compte LG** : connectez-vous une fois sur le
   [site développeur de LG](https://webostv.developer.lge.com/login) avec le même compte,
   puis réessayez sur la TV.

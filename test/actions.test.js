@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setup } from './helpers/setup.js';
 
-const CALLBACK = 'http://localhost:4794/signin/callback?code=secret-code';
+const CALLBACK =
+  "curl 'http://localhost:4794/signin/callback' --data-raw 'state=ok&code=%7B%22access_token%22%3A%22tok%22%2C%22userId%22%3A%22u1%22%7D'";
 
 test('a TV that is checked says what to do next, in red until it is ready', async (t) => {
   const { run } = await setup(t);
@@ -174,7 +175,22 @@ test('each known problem has its own message', async (t) => {
   const lg = async (id, passphrase) =>
     (await run('install_lg', { address: `192.168.1.${id}`, passphrase })).en;
 
-  assert.match(await samsung(20, 'http://localhost:4794/'), /Samsung did not accept this address/);
+  // good-test: Samsung sends the token via HTTP POST, so pasting the bare return URL must
+  // explain clearly that the address bar alone does not contain Samsung's sign-in data.
+  const bare = await run('install_samsung', {
+    address: '192.168.1.20',
+    callback: 'http://localhost:4794/signin/callback',
+  });
+  assert.equal(bare.red, true);
+  assert.match(bare.en, /only the return address.*background.*Step by step/);
+  assert.match(bare.fr, /adresse de retour.*arrière-plan.*Pas à pas/);
+  assert.match(await samsung(20, 'http://localhost:4794/'), /only the return address/);
+  assert.match(await samsung(20, 'http://[::1]:4794/'), /only the return address/);
+  assert.match(await samsung(20, 'BARE_BACKEND_TEST'), /only the return address/);
+  assert.match(
+    await samsung(20, 'not-a-valid-payload'),
+    /Samsung did not accept this sign-in response/,
+  );
   assert.match(await samsung(30), /needs a Samsung certificate/);
   assert.match(await samsung(31), /2018 or newer/);
   assert.match(await samsung(32), /refused the connection.*"Check a TV"/);

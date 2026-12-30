@@ -45,8 +45,7 @@ const idOf = (host) => (brand === 'lg' ? `id-${host}` : host);
 const enroll = (host) => updates.set(host, { tv: idOf(host), host, status: 'scheduled' });
 const jobs = new Map();
 
-const refuse = (status, error, code) =>
-  Object.assign(new Error(error), { status, code: brand === 'lg' ? code : undefined });
+const refuse = (status, error, code) => Object.assign(new Error(error), { status, code });
 
 const routes = {
   info: () => ({ version: '0.0.0' }),
@@ -56,7 +55,12 @@ const routes = {
     return { tv: { readiness: { state: 'Unreachable' }, displayName: ip, ...found } };
   },
   'oauth/complete'({ callbackInput }) {
-    if (!callbackInput.includes('code=')) throw refuse(400, 'The callback has no access token');
+    if (callbackInput === 'BARE_BACKEND_TEST') {
+      throw refuse(400, 'Samsung OAuth callback URL has no sign-in data', 'bare_callback_url');
+    }
+    if (!callbackInput.includes('code=') && !callbackInput.includes('access_token')) {
+      throw refuse(400, 'The callback has no access token');
+    }
     return {};
   },
   tvs: () => ({ tvs: [...paired].map((host) => ({ id: idOf(host), host })) }),

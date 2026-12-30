@@ -23,10 +23,26 @@ sure of the next step. A TV that is ready shows in green, anything still to do i
    on as **Host PC IP**.
 3. Hold **Power** for 5 seconds, until the Samsung logo appears. Standby is not
    enough.
-4. In **Install on a Samsung TV**, open **Sign in to Samsung**. After you sign in,
-   the browser stops on a page that does not load: this is expected. Copy the full
-   address of that page. It starts with `http://localhost:4794/`.
-5. Enter the address of the TV, paste the copied one, and click **Run**.
+4. For the first installation, copy Samsung's sign-in response. After signing in,
+   Samsung does not put the sign-in data in the browser address bar: it sends it in the
+   background to `http://localhost:4794/signin/callback` (which shows a page that does
+   not load, and that is expected). Copying the bare address alone is not enough.
+
+   **With Chrome, Edge, or Brave:**
+   1. Open a new tab, press **F12**, click **Network**, and check **Preserve log**.
+   2. Right-click **Sign in to Samsung** in Gladys, copy the link, paste it into that
+      tab, and sign in.
+   3. In the **Network** tab, right-click the red `callback` row, then choose **Copy** ->
+      **Copy as cURL** (or click `callback` -> **Payload** -> **View source** under
+      _Form Data_ and copy the whole line).
+
+   **With Firefox or Safari:** use Chrome, Edge, or Brave for this one-time sign-in, or
+   run `herald-tizen-installer cert capture` on your computer (version `0.1.6` or newer)
+   for a one-click Copy button.
+
+5. Enter the address of the TV, paste what you copied into **Samsung sign-in response**,
+   and click **Run**. Keep that text private: it is used once in memory to create the
+   certificate.
 
 An app needs a certificate that Samsung makes for your TV. It is stored by this
 integration, so signing in is only needed once per TV, and again when the
@@ -89,8 +105,11 @@ must be on and Developer Mode must stay on.
 
 - **The TV refused the connection**: run **Check a TV**. On a Samsung TV, the **Host PC
   IP** is often wrong, or the TV was not restarted by holding **Power**.
-- **Samsung did not accept this address**: sign in again, and paste the new address
-  at once. Copy it in full.
+- **That is only the return address (`http://localhost:4794/signin/callback`)**: Samsung
+  sends the sign-in data in the background, not in the address bar. Follow step 4 above
+  to copy the `callback` row (**Copy as cURL** or **Payload -> View source**).
+- **Samsung did not accept this sign-in response**: sign in again, copy the new response
+  in full, and paste it at once.
 - **The Developer Mode app refuses your LG account**: sign in once on the
   [LG developer site](https://webostv.developer.lge.com/login) with the same account,
   then try again on the TV.
