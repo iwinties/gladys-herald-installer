@@ -12,6 +12,10 @@ const failures = {
     31: { blocker: 'TvTooOld', error: 'Tizen 3.0' },
     32: { blocker: 'SdbError', error: 'closed' },
     33: { blocker: 'InstallFailed', error: 'No space left on the TV' },
+    45: {
+      blocker: 'LaunchRejected',
+      error: 'RAW_SDB_LAUNCH_ERR [118,-11]',
+    },
   },
   lg: {
     30: { errorCode: 'NO_STORED_KEY', error: 'No key' },
@@ -92,7 +96,8 @@ const routes = {
     const failed = failures[id];
     // This one never ends.
     const status = id === '34' ? 'running' : failed ? 'failed' : 'done';
-    // Herald does not start by itself on 36 (legacy), 37 (rich diagnostics), 38 (unsafe IP diag), 39 (versioned ok).
+    // Herald does not start by itself on 36 (legacy), 37 (rich diagnostics), 38 (unsafe summaries),
+    // 39 (versioned ok), 45 (launch rejected), 46 (PID ?->4321), 47 (older-payload IPv4 packageVersion).
     let result = { heraldInfo: {} };
     if (id === '36') {
       result = { attention: 'Launch Herald' };
@@ -104,7 +109,7 @@ const routes = {
         launchedPid: 1234,
         diagnostics: {
           summary:
-            'H1 T5.5 Q70TEST armv7 | R0.6.7 API4.0 v0.15.4 | PID 1234>1280 | 7979 refused 8s | pid_changed',
+            'H1 T5.5 QE65TEST00 armv7 | R0.6.7 API4.0 v0.15.4 | PID 1234>1280 | 7979 refused 8s | pid_changed',
         },
       };
     } else if (id === '38') {
@@ -112,12 +117,43 @@ const routes = {
         packageVersion: '0.6.7',
         tvPlatformVersion: '5.5',
         launchedPid: 4321,
-        diagnostics: { summary: 'bad 192.168.1.38 leak' },
+        diagnostics: {
+          summary:
+            'H1 T5.5 fe80::1 aa:bb:cc:dd:ee:ff | R0.6.7 | PID 1234 | 7979 refused v198.51.100.1',
+        },
       };
     } else if (id === '39') {
       result = {
         packageVersion: '0.6.7',
         heraldInfo: { version: '0.6.7' },
+      };
+    } else if (id === '45') {
+      result = {
+        packageInstalled: true,
+        packageVersion: '0.6.7',
+        packageApiVersion: '4.0',
+        tvPlatformVersion: '5.5',
+        diagnostics: {
+          summary: 'H1 T5.5 armv7 | R0.6.7 API4.0 | L:rejected | 7979 skipped',
+        },
+      };
+    } else if (id === '46') {
+      result = {
+        packageVersion: '0.6.7',
+        packageApiVersion: '4.0',
+        tvPlatformVersion: '5.5',
+        diagnostics: {
+          summary: 'H1 T5.5 armv7 | R0.6.7 API4.0 | PID ?->4321 | 7979 refused 8s | running_pid',
+        },
+      };
+    } else if (id === '47') {
+      result = {
+        packageVersion: '198.51.100.1',
+        tvPlatformVersion: '203.0.113.9',
+        launchedPid: 5000,
+        diagnostics: {
+          summary: 'H1 T5.5 SHCA2HLYZ4U7W | R198.51.100.1 | PID 5000 | 7979 refused',
+        },
       };
     }
     jobs.set(jobId, { polls: 0, answer: { jobId, status, ...failed, result } });

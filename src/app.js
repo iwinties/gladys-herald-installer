@@ -110,12 +110,17 @@ export function createApp(
   async function listTvs(brand) {
     const installer = installers[brand];
     const messages = new Map();
-    const keepJobReport = new Set();
+    const jobDiagnostics = new Map();
     for (const host of installer.jobs.keys()) {
       try {
         const job = await installer.job(host);
-        if (job.status === 'done' && !brands[brand].started(job)) {
-          keepJobReport.add(host);
+        if (
+          typeof brands[brand].diagnostic === 'function' &&
+          job.status === 'done' &&
+          !brands[brand].started(job)
+        ) {
+          const diag = brands[brand].diagnostic(job);
+          if (diag) jobDiagnostics.set(host, diag);
         }
         messages.set(host, { ok: true, ...report(brand, host, job) });
       } catch (error) {
@@ -124,7 +129,6 @@ export function createApp(
       }
     }
     for (const { host, version, days, stopped } of await brands[brand].installed()) {
-      if (keepJobReport.has(host)) continue;
       const state = stopped
         ? {
             en: 'updates have stopped. Use "Check a TV", then install Herald again.',
@@ -135,10 +139,15 @@ export function createApp(
         en: ` Developer Mode: ${days} days left, renewed every day.`,
         fr: ` Mode développeur : ${days} jours restants, renouvelé chaque jour.`,
       };
+      const diag = jobDiagnostics.get(host);
+      const diagNote = diag && {
+        en: ` Herald did not respond after launch. Diagnostic: ${diag}`,
+        fr: ` Herald n'a pas répondu après le lancement. Diagnostic : ${diag}`,
+      };
       messages.set(host, {
         ok: !stopped,
-        en: `${host}: Herald ${version}, ${state.en}${mode?.en ?? ''}`,
-        fr: `${host} : Herald ${version}, ${state.fr}${mode?.fr ?? ''}`,
+        en: `${host}: Herald ${version}, ${state.en}${mode?.en ?? ''}${diagNote?.en ?? ''}`,
+        fr: `${host} : Herald ${version}, ${state.fr}${mode?.fr ?? ''}${diagNote?.fr ?? ''}`,
       });
     }
     return [...messages.values()];

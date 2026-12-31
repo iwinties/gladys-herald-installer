@@ -109,9 +109,8 @@ export class Samsung {
   report(host, job) {
     const result = job.result ?? {};
     const started = this.started(job);
-    const version = sanitizeToken(
+    const version = parseVersion(
       started ? (result.heraldInfo?.version ?? result.packageVersion) : result.packageVersion,
-      20,
     );
     const versionSuffix = version ? ` ${version}` : '';
     if (started) {
@@ -135,7 +134,23 @@ export class Samsung {
     };
   }
 
+  /** Validated privacy-safe diagnostic string when a completed install did not start. */
+  diagnostic(job) {
+    return formatDiagnosticSummary(job.result);
+  }
+
   explain(job) {
+    if (job.blocker === 'LaunchRejected') {
+      const version = parseVersion(job.result?.packageVersion);
+      const versionSuffix = version ? ` ${version}` : '';
+      const diag = formatDiagnosticSummary(job.result);
+      const enDiag = diag ? ` If it does not open, share this diagnostic: ${diag}` : '';
+      const frDiag = diag ? ` S'il ne s'ouvre pas, partagez ce diagnostic : ${diag}` : '';
+      return new UserError(
+        `Herald${versionSuffix} is installed on the TV, but the TV refused to start it automatically. Open Herald on the TV, then pair the TV in the Herald integration.${enDiag}`,
+        `Herald${versionSuffix} est installé sur la TV, mais la TV a refusé de le lancer automatiquement. Ouvrez Herald sur la TV, puis appairez la TV dans l'intégration Herald.${frDiag}`,
+      );
+    }
     const [en, fr] = BLOCKERS[job.blocker] ?? [];
     return en ? new UserError(en, fr) : explain(new InstallerError(job.error));
   }
@@ -153,27 +168,103 @@ export class Samsung {
   }
 }
 
-function sanitizeToken(value, maxLen = 24) {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > maxLen) return undefined;
-  return /^[A-Za-z0-9._-]+$/.test(trimmed) ? trimmed : undefined;
+const PLATFORM_RE = /^\d{1,2}\.\d{1,2}(?:\.\d{1,2})?$/;
+const SEMVER_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}(?:-[A-Za-z0-9]{1,12}(?:\.[A-Za-z0-9]{1,8})?)?$/;
+const RELEASE_TAG_RE = /^v\d{1,3}\.\d{1,3}\.\d{1,3}(?:-[A-Za-z0-9]{1,12}(?:\.[A-Za-z0-9]{1,8})?)?$/;
+const ARTIFACT_RE = /^[0-9a-f]{8}$/;
+const TV_SECTION_RE =
+  /^H1(?: T\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)?(?: (?:UN|UE|UA|QN|QE|QA|GQ|GU|LH|HG|BE|LS|QB|QM|QH)[0-9]{2}[A-Z0-9]{2,12})?(?: (?:armv7|arm64|x86|x64))?$/;
+const LAUNCH_SECTION_RE =
+  /^(?:PID (?:[1-9]\d{0,8}(?:>[1-9]\d{0,8})?|\?->[1-9]\d{0,8})|L:(?:pid|accepted_no_pid|rejected|skipped|unknown))$/;
+const PROBE_SHORT =
+  '(?:ok|refused|timeout|unreachable|reset|tls|http(?:[1-5]\\d{2})?|badjson|wrongapp|cert|oversize|skipped|unknown)';
+const PROBE_SECTION_RE = new RegExp(
+  `^7979 ${PROBE_SHORT}(?:>${PROBE_SHORT})?(?: [1-9]\\d{0,2}s)?(?: v\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}(?:-[A-Za-z0-9]{1,12}(?:\\.[A-Za-z0-9]{1,8})?)?)?$`,
+);
+const LIVENESS_SECTION_RE = /^(?:same_pid|pid_changed|running_pid)$/;
+const PROBE_OUTCOMES = new Set([
+  'ok',
+  'connection_refused',
+  'timeout',
+  'unreachable',
+  'reset',
+  'tls_error',
+  'http_error',
+  'invalid_json',
+  'wrong_app',
+  'cert_mismatch',
+  'oversize',
+  'skipped',
+  'unknown',
+]);
+
+function parsePlatform(value) {
+  if (typeof value !== 'string' || value.length > 32) return undefined;
+  let trimmed = value.trim();
+  if (/^tizen[_-]/i.test(trimmed)) trimmed = trimmed.slice(6);
+  return PLATFORM_RE.test(trimmed) ? trimmed : undefined;
 }
 
-function sanitizeSummary(value) {
+function parseVersion(value) {
+  if (typeof value !== 'string' || value.length > 24) return undefined;
+  let trimmed = value.trim();
+  if (/^v\d/i.test(trimmed)) trimmed = trimmed.slice(1);
+  return SEMVER_RE.test(trimmed) ? trimmed : undefined;
+}
+
+function parseProbeOutcome(value) {
+  if (typeof value !== 'string' || value.length > 24) return undefined;
+  const trimmed = value.trim();
+  return PROBE_OUTCOMES.has(trimmed) ? trimmed : undefined;
+}
+
+function isValidPkgSection(section) {
+  const tokens = section.split(' ');
+  if (tokens.length === 0 || tokens.length > 3) return false;
+  let idx = 0;
+  if (idx < tokens.length && tokens[idx].startsWith('R')) {
+    if (!SEMVER_RE.test(tokens[idx].slice(1))) return false;
+    idx += 1;
+  }
+  if (idx < tokens.length && tokens[idx].startsWith('API')) {
+    if (!PLATFORM_RE.test(tokens[idx].slice(3))) return false;
+    idx += 1;
+  }
+  if (idx < tokens.length) {
+    if (!RELEASE_TAG_RE.test(tokens[idx]) && !ARTIFACT_RE.test(tokens[idx])) return false;
+    idx += 1;
+  }
+  return idx === tokens.length;
+}
+
+function validateSummary(value) {
   if (typeof value !== 'string') return undefined;
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > 160) return undefined;
-  if (!/^[A-Za-z0-9._|:> -]+$/.test(trimmed)) return undefined;
-  // Never emit IPv4 addresses or user-identifying secrets in the shareable diagnostic line.
-  if (/\b\d{1,3}(?:\.\d{1,3}){3}\b/.test(trimmed)) return undefined;
-  return trimmed;
+  const sections = trimmed.split(' | ');
+  if (sections.length < 3 || sections.length > 5) return undefined;
+  let idx = 0;
+  if (!TV_SECTION_RE.test(sections[idx])) return undefined;
+  idx += 1;
+  if (idx < sections.length && !LAUNCH_SECTION_RE.test(sections[idx])) {
+    if (!isValidPkgSection(sections[idx])) return undefined;
+    idx += 1;
+  }
+  if (idx >= sections.length || !LAUNCH_SECTION_RE.test(sections[idx])) return undefined;
+  idx += 1;
+  if (idx >= sections.length || !PROBE_SECTION_RE.test(sections[idx])) return undefined;
+  idx += 1;
+  if (idx < sections.length) {
+    if (!LIVENESS_SECTION_RE.test(sections[idx]) || idx !== sections.length - 1) return undefined;
+    idx += 1;
+  }
+  return idx === sections.length ? trimmed : undefined;
 }
 
 function formatCheckDetails(tv) {
-  const platform = sanitizeToken(tv.platformVersion ?? tv.sdbCapabilities?.platformVersion, 16);
-  const runningVersion = sanitizeToken(tv.heraldInfo?.version, 20);
-  const probeOutcome = sanitizeToken(tv.heraldProbe?.outcome, 24);
+  const platform = parsePlatform(tv.platformVersion ?? tv.sdbCapabilities?.platformVersion);
+  const runningVersion = parseVersion(tv.heraldInfo?.version);
+  const probeOutcome = parseProbeOutcome(tv.heraldProbe?.outcome);
   const enParts = [];
   const frParts = [];
   if (platform) {
@@ -192,16 +283,26 @@ function formatCheckDetails(tv) {
 }
 
 function formatDiagnosticSummary(result) {
-  const fromInstaller = sanitizeSummary(result?.diagnostics?.summary);
-  if (fromInstaller) return fromInstaller;
+  const fromInstaller = validateSummary(result?.diagnostics?.summary);
+  const duid = typeof result?.duid === 'string' ? result.duid.trim() : '';
+  if (
+    fromInstaller &&
+    !(duid.length >= 8 && fromInstaller.toLowerCase().includes(duid.toLowerCase()))
+  ) {
+    return fromInstaller;
+  }
 
   // Compact allowlisted fallback for older installer binaries without diagnostics.summary.
   const parts = [];
-  const platform = sanitizeToken(result?.tvPlatformVersion, 16);
-  const pkgVer = sanitizeToken(result?.packageVersion, 20);
-  const apiVer = sanitizeToken(result?.packageApiVersion, 16);
+  const platform = parsePlatform(result?.tvPlatformVersion);
+  const pkgVer = parseVersion(result?.packageVersion);
+  const apiVer = parsePlatform(result?.packageApiVersion);
   const pid =
-    Number.isInteger(result?.launchedPid) && result.launchedPid > 0 ? result.launchedPid : null;
+    Number.isInteger(result?.launchedPid) &&
+    result.launchedPid > 0 &&
+    result.launchedPid <= 999999999
+      ? result.launchedPid
+      : null;
   if (platform) parts.push(`T${platform}`);
   if (pkgVer) parts.push(`R${pkgVer}`);
   if (apiVer) parts.push(`API${apiVer}`);

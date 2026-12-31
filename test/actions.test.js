@@ -224,9 +224,9 @@ test('a TV where Herald did not start says to open it', async (t) => {
 });
 
 test('Samsung check and install show compact version and privacy-safe diagnostics', async (t) => {
-  const { run } = await setup(t);
+  const { run, installers } = await setup(t);
 
-  const refusedCheck = await run('check_tv', { address: '192.168.1.25' });
+  const refusedCheck = await run('check_tv', { address: '203.0.113.25' });
   assert.equal(refusedCheck.red, false);
   assert.match(
     refusedCheck.en,
@@ -237,50 +237,91 @@ test('Samsung check and install show compact version and privacy-safe diagnostic
     /Tizen 5\.5, Herald ne répond pas sur le port 7979 \(connection_refused\)/,
   );
 
-  const runningCheck = await run('check_tv', { address: '192.168.1.26' });
+  const runningCheck = await run('check_tv', { address: '203.0.113.26' });
   assert.equal(runningCheck.red, false);
   assert.match(runningCheck.en, /Tizen 5\.5, Herald 0\.6\.7 is running/);
   assert.match(runningCheck.fr, /Tizen 5\.5, Herald 0\.6\.7 fonctionne/);
 
-  const okVersioned = await run('install_samsung', { address: '192.168.1.39' });
-  assert.match(okVersioned.en, /^Herald 0\.6\.7 is installed on 192\.168\.1\.39\. Now pair/);
+  const okVersioned = await run('install_samsung', { address: '203.0.113.39' });
+  assert.match(okVersioned.en, /^Herald 0\.6\.7 is installed on 203\.0\.113\.39\. Now pair/);
   assert.match(
     okVersioned.fr,
-    /^Herald 0\.6\.7 est installé sur 192\.168\.1\.39\. Appairez maintenant/,
+    /^Herald 0\.6\.7 est installé sur 203\.0\.113\.39\. Appairez maintenant/,
   );
 
   // Not started with diagnostics: both install_samsung and show_installations keep the diagnostic line
-  // even when auto-updates also enrolled the TV.
-  const diagInstall = await run('install_samsung', { address: '192.168.1.37' });
+  // while merging with authoritative update status (including stopped updates).
+  const diagInstall = await run('install_samsung', { address: '203.0.113.37' });
   const expectedDiag =
-    'H1 T5.5 Q70TEST armv7 | R0.6.7 API4.0 v0.15.4 | PID 1234>1280 | 7979 refused 8s | pid_changed';
+    'H1 T5.5 QE65TEST00 armv7 | R0.6.7 API4.0 v0.15.4 | PID 1234>1280 | 7979 refused 8s | pid_changed';
   assert.equal(diagInstall.red, false);
   assert.match(
     diagInstall.en,
-    /Herald 0\.6\.7 is installed on 192\.168\.1\.37, but it did not respond after launch/,
+    /Herald 0\.6\.7 is installed on 203\.0\.113\.37, but it did not respond after launch/,
   );
   assert.match(
     diagInstall.fr,
-    /Herald 0\.6\.7 est installé sur 192\.168\.1\.37, mais il n'a pas répondu après le lancement/,
+    /Herald 0\.6\.7 est installé sur 203\.0\.113\.37, mais il n'a pas répondu après le lancement/,
   );
   assert.ok(diagInstall.en.includes(expectedDiag), diagInstall.en);
   assert.ok(diagInstall.fr.includes(expectedDiag), diagInstall.fr);
-  assert.ok(!/[—–]/.test(diagInstall.en) && !/[—–]/.test(diagInstall.fr), 'no em/en dashes');
+  assert.ok(
+    !/[\u2014\u2013]/.test(diagInstall.en) && !/[\u2014\u2013]/.test(diagInstall.fr),
+    'no em/en dashes',
+  );
 
   const shown = await run('show_installations');
   assert.ok(
-    shown.en.includes(expectedDiag),
-    `show_installations must preserve failed-to-start diagnostic: ${shown.en}`,
+    shown.en.includes(expectedDiag) && shown.en.includes('kept up to date'),
+    `show_installations must merge update status and diagnostic: ${shown.en}`,
   );
   assert.ok(
-    shown.fr.includes(expectedDiag),
-    `show_installations FR must preserve diagnostic: ${shown.fr}`,
+    shown.fr.includes(expectedDiag) && shown.fr.includes('maintenu à jour'),
+    `show_installations FR must merge update status and diagnostic: ${shown.fr}`,
   );
 
-  // Unsafe IP-bearing summary falls back to sanitized fields without leaking the raw unsafe summary.
-  const redacted = await run('install_samsung', { address: '192.168.1.38' });
-  assert.ok(!redacted.en.includes('bad 192.168.1.38 leak'), redacted.en);
+  // Stopping updates after a failed-to-start job must surface the red warning on both Samsung and LG,
+  // and LG must keep its Developer Mode details untouched.
+  await run('install_lg', { address: '203.0.113.36' });
+  await installers.samsung.request('stop', { host: '203.0.113.37' });
+  await installers.lg.request('stop', { host: '203.0.113.36' });
+  const afterStop = await run('show_installations');
+  assert.match(afterStop.en, /❌ 203\.0\.113\.37:.*updates have stopped.*Diagnostic:/);
+  assert.ok(afterStop.en.includes(expectedDiag), afterStop.en);
+  assert.match(afterStop.en, /❌ 203\.0\.113\.36:.*updates have stopped.*Developer Mode: 41 days/);
+
+  // LaunchRejected preserves install guidance without leaking raw SDB errors.
+  const launchRejected = await run('install_samsung', { address: '203.0.113.45' });
+  assert.equal(launchRejected.red, true);
+  assert.match(launchRejected.en, /Herald 0\.6\.7 is installed on the TV.*refused to start/);
+  assert.match(launchRejected.fr, /Herald 0\.6\.7 est installé sur la TV.*refusé de le lancer/);
+  assert.ok(
+    launchRejected.en.includes('H1 T5.5 armv7 | R0.6.7 API4.0 | L:rejected | 7979 skipped'),
+    launchRejected.en,
+  );
+  assert.ok(!launchRejected.en.includes('RAW_SDB_LAUNCH_ERR'), launchRejected.en);
+  assert.ok(!launchRejected.fr.includes('RAW_SDB_LAUNCH_ERR'), launchRejected.fr);
+
+  // Valid production PID ?->4321 format is preserved through strict grammar validation.
+  const recheckOnlyPid = await run('install_samsung', { address: '203.0.113.46' });
+  assert.ok(
+    recheckOnlyPid.en.includes(
+      'H1 T5.5 armv7 | R0.6.7 API4.0 | PID ?->4321 | 7979 refused 8s | running_pid',
+    ),
+    recheckOnlyPid.en,
+  );
+
+  // Unsafe summaries (IPv6, colon MAC, DUID, v-prefixed IPv4) and IPv4 fallback versions are rejected.
+  const redacted = await run('install_samsung', { address: '203.0.113.38' });
+  assert.ok(!redacted.en.includes('fe80::1') && !redacted.en.includes('aa:bb:cc'), redacted.en);
+  assert.ok(!redacted.en.includes('198.51.100.1'), redacted.en);
   assert.ok(redacted.en.includes('H1 T5.5 R0.6.7 PID 4321'), redacted.en);
+
+  const badLegacy = await run('install_samsung', { address: '203.0.113.47' });
+  assert.ok(!badLegacy.en.includes('SHCA2HLYZ4U7W'), badLegacy.en);
+  assert.ok(!badLegacy.en.includes('198.51.100.1'), badLegacy.en);
+  assert.ok(!badLegacy.en.includes('203.0.113.9'), badLegacy.en);
+  assert.ok(badLegacy.en.includes('H1 PID 5000'), badLegacy.en);
 });
 
 test('uninstalls', async (t) => {
