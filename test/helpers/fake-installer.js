@@ -177,6 +177,17 @@ const routes = {
         packageVersion: '0.5.0-QE65TEST00',
         heraldInfo: { version: '0.5.0-QE65TEST00' },
       };
+    } else if (id === '50') {
+      result = {
+        duid: '12345678',
+        packageVersion: '0.5.0',
+        packageApiVersion: '9.0',
+        tvPlatformVersion: '9.0',
+        launchedPid: 12345678,
+        diagnostics: {
+          summary: 'H1 T9.0 | R0.5.0 API9.0 | PID 12345678 | 7979 refused 8s',
+        },
+      };
     }
     jobs.set(jobId, { polls: 0, answer: { jobId, status, ...failed, result } });
     if (!autoUpdates) {

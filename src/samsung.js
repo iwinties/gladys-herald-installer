@@ -333,17 +333,20 @@ function formatDiagnosticSummary(result) {
   const platform = parsePlatform(result?.tvPlatformVersion, excludeDuid);
   const pkgVer = parseVersion(result?.packageVersion, excludeDuid);
   const apiVer = parsePlatform(result?.packageApiVersion, excludeDuid);
-  const pid =
+  const rawPid =
     Number.isInteger(result?.launchedPid) &&
     result.launchedPid > 0 &&
     result.launchedPid <= 999999999
       ? result.launchedPid
       : null;
+  const pid = rawPid && !containsExcludedDuid(String(rawPid), excludeDuid) ? rawPid : null;
   if (platform) parts.push(`T${platform}`);
   if (pkgVer) parts.push(`R${pkgVer}`);
   if (apiVer) parts.push(`API${apiVer}`);
   if (pid) parts.push(`PID ${pid}`);
-  return parts.length > 0 ? `H1 ${parts.join(' ')}` : undefined;
+  if (parts.length === 0) return undefined;
+  const fallback = `H1 ${parts.join(' ')}`;
+  return containsExcludedDuid(fallback, excludeDuid) ? undefined : fallback;
 }
 
 function isBareCallbackUrl(value) {

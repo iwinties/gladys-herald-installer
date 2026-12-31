@@ -327,6 +327,12 @@ test('Samsung check and install show compact version and privacy-safe diagnostic
   assert.ok(!duidSuccess.en.includes('QE65TEST00'), duidSuccess.en);
   assert.match(duidSuccess.en, /^Herald is installed on 203\.0\.113\.49\./);
 
+  // Numeric DUID matching launchedPid is excluded from both summary and older-payload fallback.
+  const numericDuid = await run('install_samsung', { address: '203.0.113.50' });
+  assert.ok(!numericDuid.en.includes('12345678'), numericDuid.en);
+  assert.ok(!numericDuid.fr.includes('12345678'), numericDuid.fr);
+  assert.ok(numericDuid.en.includes('H1 T9.0 R0.5.0 API9.0'), numericDuid.en);
+
   // LaunchRejected (including L:timeout) on an already-enrolled TV stays red with diagnostic in show_installations.
   const launchTimeout = await run('install_samsung', { address: '203.0.113.48' });
   assert.equal(launchTimeout.red, true);
