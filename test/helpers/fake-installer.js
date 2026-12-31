@@ -16,6 +16,10 @@ const failures = {
       blocker: 'LaunchRejected',
       error: 'RAW_SDB_LAUNCH_ERR [118,-11]',
     },
+    48: {
+      blocker: 'LaunchRejected',
+      error: 'RAW_SDB_LAUNCH_TIMEOUT',
+    },
   },
   lg: {
     30: { errorCode: 'NO_STORED_KEY', error: 'No key' },
@@ -148,12 +152,30 @@ const routes = {
       };
     } else if (id === '47') {
       result = {
-        packageVersion: '198.51.100.1',
+        duid: 'QE65TEST00',
+        packageVersion: '0.6.6-QE65TEST00',
         tvPlatformVersion: '203.0.113.9',
         launchedPid: 5000,
         diagnostics: {
-          summary: 'H1 T5.5 SHCA2HLYZ4U7W | R198.51.100.1 | PID 5000 | 7979 refused',
+          summary:
+            'H1 T5.5 armv7 | R0.5.0 API4.0 b346a383 | PID 1234 | 7979 ok 1s v0.5.0-QE65TEST00',
         },
+      };
+    } else if (id === '48') {
+      result = {
+        packageInstalled: true,
+        packageVersion: '0.6.7',
+        packageApiVersion: '4.0',
+        tvPlatformVersion: '5.5',
+        diagnostics: {
+          summary: 'H1 T5.5 armv7 | R0.6.7 API4.0 | L:timeout | 7979 skipped',
+        },
+      };
+    } else if (id === '49') {
+      result = {
+        duid: 'QE65TEST00',
+        packageVersion: '0.5.0-QE65TEST00',
+        heraldInfo: { version: '0.5.0-QE65TEST00' },
       };
     }
     jobs.set(jobId, { polls: 0, answer: { jobId, status, ...failed, result } });
@@ -161,6 +183,9 @@ const routes = {
       updates.delete(host);
       disabled.add(host);
     } else if (status === 'done' && !updates.has(host) && !disabled.has(host)) {
+      enroll(host);
+    } else if (id === '48' && !updates.has(host) && !disabled.has(host)) {
+      // Simulate an already-enrolled TV whose latest reinstall hit LaunchRejected.
       enroll(host);
     }
     return { jobId };

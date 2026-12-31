@@ -318,10 +318,31 @@ test('Samsung check and install show compact version and privacy-safe diagnostic
   assert.ok(redacted.en.includes('H1 T5.5 R0.6.7 PID 4321'), redacted.en);
 
   const badLegacy = await run('install_samsung', { address: '203.0.113.47' });
-  assert.ok(!badLegacy.en.includes('SHCA2HLYZ4U7W'), badLegacy.en);
-  assert.ok(!badLegacy.en.includes('198.51.100.1'), badLegacy.en);
+  assert.ok(!badLegacy.en.includes('QE65TEST00'), badLegacy.en);
   assert.ok(!badLegacy.en.includes('203.0.113.9'), badLegacy.en);
   assert.ok(badLegacy.en.includes('H1 PID 5000'), badLegacy.en);
+
+  // DUID-bearing prerelease versions on successful installs are also suppressed.
+  const duidSuccess = await run('install_samsung', { address: '203.0.113.49' });
+  assert.ok(!duidSuccess.en.includes('QE65TEST00'), duidSuccess.en);
+  assert.match(duidSuccess.en, /^Herald is installed on 203\.0\.113\.49\./);
+
+  // LaunchRejected (including L:timeout) on an already-enrolled TV stays red with diagnostic in show_installations.
+  const launchTimeout = await run('install_samsung', { address: '203.0.113.48' });
+  assert.equal(launchTimeout.red, true);
+  assert.ok(
+    launchTimeout.en.includes('H1 T5.5 armv7 | R0.6.7 API4.0 | L:timeout | 7979 skipped'),
+    launchTimeout.en,
+  );
+  const shownAfterLaunchFail = await run('show_installations');
+  assert.match(
+    shownAfterLaunchFail.en,
+    /❌ 203\.0\.113\.48: Herald 0\.4\.2, kept up to date\. Automatic launch failed after install\. Open Herald on the TV\. Diagnostic: H1 T5\.5 armv7 \| R0\.6\.7 API4\.0 \| L:timeout \| 7979 skipped/,
+  );
+  assert.match(
+    shownAfterLaunchFail.fr,
+    /❌ 203\.0\.113\.48 : Herald 0\.4\.2, maintenu à jour\. Le lancement automatique a échoué après l'installation\. Ouvrez Herald sur la TV\. Diagnostic : H1 T5\.5 armv7 \| R0\.6\.7 API4\.0 \| L:timeout \| 7979 skipped/,
+  );
 });
 
 test('uninstalls', async (t) => {

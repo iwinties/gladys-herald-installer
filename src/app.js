@@ -110,17 +110,13 @@ export function createApp(
   async function listTvs(brand) {
     const installer = installers[brand];
     const messages = new Map();
-    const jobDiagnostics = new Map();
+    const jobNotes = new Map();
     for (const host of installer.jobs.keys()) {
       try {
         const job = await installer.job(host);
-        if (
-          typeof brands[brand].diagnostic === 'function' &&
-          job.status === 'done' &&
-          !brands[brand].started(job)
-        ) {
-          const diag = brands[brand].diagnostic(job);
-          if (diag) jobDiagnostics.set(host, diag);
+        if (typeof brands[brand].statusNote === 'function') {
+          const note = brands[brand].statusNote(job);
+          if (note) jobNotes.set(host, note);
         }
         messages.set(host, { ok: true, ...report(brand, host, job) });
       } catch (error) {
@@ -139,15 +135,11 @@ export function createApp(
         en: ` Developer Mode: ${days} days left, renewed every day.`,
         fr: ` Mode développeur : ${days} jours restants, renouvelé chaque jour.`,
       };
-      const diag = jobDiagnostics.get(host);
-      const diagNote = diag && {
-        en: ` Herald did not respond after launch. Diagnostic: ${diag}`,
-        fr: ` Herald n'a pas répondu après le lancement. Diagnostic : ${diag}`,
-      };
+      const note = jobNotes.get(host);
       messages.set(host, {
-        ok: !stopped,
-        en: `${host}: Herald ${version}, ${state.en}${mode?.en ?? ''}${diagNote?.en ?? ''}`,
-        fr: `${host} : Herald ${version}, ${state.fr}${mode?.fr ?? ''}${diagNote?.fr ?? ''}`,
+        ok: !stopped && (note?.ok ?? true),
+        en: `${host}: Herald ${version}, ${state.en}${mode?.en ?? ''}${note?.en ?? ''}`,
+        fr: `${host} : Herald ${version}, ${state.fr}${mode?.fr ?? ''}${note?.fr ?? ''}`,
       });
     }
     return [...messages.values()];
