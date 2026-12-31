@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Check a TV** on Samsung now shows the TV's Tizen version and whether Herald is already
+  answering on port `7979` (along with the installed version when reachable).
+- **Install on a Samsung TV** now shows the installed Herald version and a short,
+  privacy-safe diagnostic line when Herald installs cleanly but does not answer right away
+  or the TV refuses automatic launch.
+- **Installed TVs** now preserves the latest Samsung launch diagnostic alongside automatic
+  update status while keeping LG status and update warnings unchanged.
+- Samsung installer 0.1.8 (adds typed port `7979` reachability probes, preserves package
+  installs on launch rejection or timeout, and tightens platform and port checks) and LG
+  installer 0.1.11 (stricter `.ipk` control validation).
+
 ## [0.1.3] - 2026-12-30
 
 ### Changed

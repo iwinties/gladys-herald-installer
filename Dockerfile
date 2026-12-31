@@ -2,8 +2,8 @@
 # capability, 256 MB of memory, and /data as the only place to write.
 
 # The two installers of the Herald project, as they are released.
-FROM ghcr.io/iwinties/herald-tizen-installer:0.1.6 AS samsung
-FROM ghcr.io/iwinties/herald-webos-installer:0.1.10 AS lg
+FROM ghcr.io/iwinties/herald-tizen-installer:0.1.8 AS samsung
+FROM ghcr.io/iwinties/herald-webos-installer:0.1.11 AS lg
 
 FROM node:24-alpine AS dependencies
 WORKDIR /app
