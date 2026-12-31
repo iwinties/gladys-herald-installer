@@ -53,10 +53,11 @@ export class Samsung {
     const name = tv.displayName && tv.displayName !== ip ? `${tv.displayName} (${ip})` : ip;
     if (state === 'Unreachable') return undefined;
     if (state === 'Ready') {
+      const details = formatCheckDetails(tv);
       return {
         ok: true,
-        en: `${name}: Samsung TV, ready. Continue with "Install on a Samsung TV".`,
-        fr: `${name} : TV Samsung, prête. Continuez avec « Installer sur une TV Samsung ».`,
+        en: `${name}: Samsung TV, ready.${details.en} Continue with "Install on a Samsung TV".`,
+        fr: `${name} : TV Samsung, prête.${details.fr} Continuez avec « Installer sur une TV Samsung ».`,
       };
     }
     if (state === 'UnsupportedTizenVersion') {
@@ -104,6 +105,36 @@ export class Samsung {
     return Boolean(job.result?.heraldInfo);
   }
 
+  /** Format a completed Samsung install result with version and compact diagnostics. */
+  report(host, job) {
+    const result = job.result ?? {};
+    const started = this.started(job);
+    const version = sanitizeToken(
+      started ? (result.heraldInfo?.version ?? result.packageVersion) : result.packageVersion,
+      20,
+    );
+    const versionSuffix = version ? ` ${version}` : '';
+    if (started) {
+      return {
+        en: `Herald${versionSuffix} is installed on ${host}. Now pair the TV in the Herald integration.`,
+        fr: `Herald${versionSuffix} est installé sur ${host}. Appairez maintenant la TV dans l'intégration Herald.`,
+      };
+    }
+
+    const diag = formatDiagnosticSummary(result);
+    if (diag) {
+      return {
+        en: `Herald${versionSuffix} is installed on ${host}, but it did not respond after launch. Open it on the TV, then pair the TV in the Herald integration. If it closes again, share this diagnostic: ${diag}`,
+        fr: `Herald${versionSuffix} est installé sur ${host}, mais il n'a pas répondu après le lancement. Ouvrez-le sur la TV, puis appairez la TV dans l'intégration Herald. S'il se ferme à nouveau, partagez ce diagnostic : ${diag}`,
+      };
+    }
+
+    return {
+      en: `Herald${versionSuffix} is installed on ${host}. Open it on the TV, then pair the TV in the Herald integration.`,
+      fr: `Herald${versionSuffix} est installé sur ${host}. Ouvrez-le sur la TV, puis appairez la TV dans l'intégration Herald.`,
+    };
+  }
+
   explain(job) {
     const [en, fr] = BLOCKERS[job.blocker] ?? [];
     return en ? new UserError(en, fr) : explain(new InstallerError(job.error));
@@ -120,6 +151,62 @@ export class Samsung {
   installed() {
     return this.installer.installed();
   }
+}
+
+function sanitizeToken(value, maxLen = 24) {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > maxLen) return undefined;
+  return /^[A-Za-z0-9._-]+$/.test(trimmed) ? trimmed : undefined;
+}
+
+function sanitizeSummary(value) {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 160) return undefined;
+  if (!/^[A-Za-z0-9._|:> -]+$/.test(trimmed)) return undefined;
+  // Never emit IPv4 addresses or user-identifying secrets in the shareable diagnostic line.
+  if (/\b\d{1,3}(?:\.\d{1,3}){3}\b/.test(trimmed)) return undefined;
+  return trimmed;
+}
+
+function formatCheckDetails(tv) {
+  const platform = sanitizeToken(tv.platformVersion ?? tv.sdbCapabilities?.platformVersion, 16);
+  const runningVersion = sanitizeToken(tv.heraldInfo?.version, 20);
+  const probeOutcome = sanitizeToken(tv.heraldProbe?.outcome, 24);
+  const enParts = [];
+  const frParts = [];
+  if (platform) {
+    enParts.push(`Tizen ${platform}`);
+    frParts.push(`Tizen ${platform}`);
+  }
+  if (runningVersion) {
+    enParts.push(`Herald ${runningVersion} is running`);
+    frParts.push(`Herald ${runningVersion} fonctionne`);
+  } else if (probeOutcome && probeOutcome !== 'ok' && probeOutcome !== 'skipped') {
+    enParts.push(`Herald is not responding on port 7979 (${probeOutcome})`);
+    frParts.push(`Herald ne répond pas sur le port 7979 (${probeOutcome})`);
+  }
+  if (enParts.length === 0) return { en: '', fr: '' };
+  return { en: ` ${enParts.join(', ')}.`, fr: ` ${frParts.join(', ')}.` };
+}
+
+function formatDiagnosticSummary(result) {
+  const fromInstaller = sanitizeSummary(result?.diagnostics?.summary);
+  if (fromInstaller) return fromInstaller;
+
+  // Compact allowlisted fallback for older installer binaries without diagnostics.summary.
+  const parts = [];
+  const platform = sanitizeToken(result?.tvPlatformVersion, 16);
+  const pkgVer = sanitizeToken(result?.packageVersion, 20);
+  const apiVer = sanitizeToken(result?.packageApiVersion, 16);
+  const pid =
+    Number.isInteger(result?.launchedPid) && result.launchedPid > 0 ? result.launchedPid : null;
+  if (platform) parts.push(`T${platform}`);
+  if (pkgVer) parts.push(`R${pkgVer}`);
+  if (apiVer) parts.push(`API${apiVer}`);
+  if (pid) parts.push(`PID ${pid}`);
+  return parts.length > 0 ? `H1 ${parts.join(' ')}` : undefined;
 }
 
 function isBareCallbackUrl(value) {

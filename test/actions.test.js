@@ -223,6 +223,66 @@ test('a TV where Herald did not start says to open it', async (t) => {
   assert.match((await run('install_lg', tv)).fr, /Ouvrez-le sur la TV, puis appairez/);
 });
 
+test('Samsung check and install show compact version and privacy-safe diagnostics', async (t) => {
+  const { run } = await setup(t);
+
+  const refusedCheck = await run('check_tv', { address: '192.168.1.25' });
+  assert.equal(refusedCheck.red, false);
+  assert.match(
+    refusedCheck.en,
+    /Tizen 5\.5, Herald is not responding on port 7979 \(connection_refused\)/,
+  );
+  assert.match(
+    refusedCheck.fr,
+    /Tizen 5\.5, Herald ne répond pas sur le port 7979 \(connection_refused\)/,
+  );
+
+  const runningCheck = await run('check_tv', { address: '192.168.1.26' });
+  assert.equal(runningCheck.red, false);
+  assert.match(runningCheck.en, /Tizen 5\.5, Herald 0\.6\.7 is running/);
+  assert.match(runningCheck.fr, /Tizen 5\.5, Herald 0\.6\.7 fonctionne/);
+
+  const okVersioned = await run('install_samsung', { address: '192.168.1.39' });
+  assert.match(okVersioned.en, /^Herald 0\.6\.7 is installed on 192\.168\.1\.39\. Now pair/);
+  assert.match(
+    okVersioned.fr,
+    /^Herald 0\.6\.7 est installé sur 192\.168\.1\.39\. Appairez maintenant/,
+  );
+
+  // Not started with diagnostics: both install_samsung and show_installations keep the diagnostic line
+  // even when auto-updates also enrolled the TV.
+  const diagInstall = await run('install_samsung', { address: '192.168.1.37' });
+  const expectedDiag =
+    'H1 T5.5 Q70TEST armv7 | R0.6.7 API4.0 v0.15.4 | PID 1234>1280 | 7979 refused 8s | pid_changed';
+  assert.equal(diagInstall.red, false);
+  assert.match(
+    diagInstall.en,
+    /Herald 0\.6\.7 is installed on 192\.168\.1\.37, but it did not respond after launch/,
+  );
+  assert.match(
+    diagInstall.fr,
+    /Herald 0\.6\.7 est installé sur 192\.168\.1\.37, mais il n'a pas répondu après le lancement/,
+  );
+  assert.ok(diagInstall.en.includes(expectedDiag), diagInstall.en);
+  assert.ok(diagInstall.fr.includes(expectedDiag), diagInstall.fr);
+  assert.ok(!/[—–]/.test(diagInstall.en) && !/[—–]/.test(diagInstall.fr), 'no em/en dashes');
+
+  const shown = await run('show_installations');
+  assert.ok(
+    shown.en.includes(expectedDiag),
+    `show_installations must preserve failed-to-start diagnostic: ${shown.en}`,
+  );
+  assert.ok(
+    shown.fr.includes(expectedDiag),
+    `show_installations FR must preserve diagnostic: ${shown.fr}`,
+  );
+
+  // Unsafe IP-bearing summary falls back to sanitized fields without leaking the raw unsafe summary.
+  const redacted = await run('install_samsung', { address: '192.168.1.38' });
+  assert.ok(!redacted.en.includes('bad 192.168.1.38 leak'), redacted.en);
+  assert.ok(redacted.en.includes('H1 T5.5 R0.6.7 PID 4321'), redacted.en);
+});
+
 test('uninstalls', async (t) => {
   const { run } = await setup(t);
   const tv = { address: '192.168.1.20' };

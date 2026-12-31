@@ -29,6 +29,21 @@ const probes = {
     23: { readiness: { state: 'UnsupportedTizenVersion' }, restInfo: {} },
     // Herald runs there, but on a TV of another brand.
     24: { readiness: { state: 'DeveloperModeOff' } },
+    25: {
+      readiness: { state: 'Ready' },
+      displayName: 'Den',
+      platformVersion: '5.5',
+      heraldProbe: { outcome: 'connection_refused' },
+      restInfo: {},
+    },
+    26: {
+      readiness: { state: 'Ready' },
+      displayName: 'Studio',
+      platformVersion: '5.5',
+      heraldInfo: { version: '0.6.7' },
+      heraldProbe: { outcome: 'ok' },
+      restInfo: {},
+    },
   },
   lg: {
     40: { ssap: { reachable: true }, sshDevMode: { open: true }, keyServerActive: true },
@@ -77,8 +92,34 @@ const routes = {
     const failed = failures[id];
     // This one never ends.
     const status = id === '34' ? 'running' : failed ? 'failed' : 'done';
-    // Herald does not start by itself on the last one.
-    const result = id === '36' ? { attention: 'Launch Herald' } : { heraldInfo: {} };
+    // Herald does not start by itself on 36 (legacy), 37 (rich diagnostics), 38 (unsafe IP diag), 39 (versioned ok).
+    let result = { heraldInfo: {} };
+    if (id === '36') {
+      result = { attention: 'Launch Herald' };
+    } else if (id === '37') {
+      result = {
+        packageVersion: '0.6.7',
+        packageApiVersion: '4.0',
+        tvPlatformVersion: '5.5',
+        launchedPid: 1234,
+        diagnostics: {
+          summary:
+            'H1 T5.5 Q70TEST armv7 | R0.6.7 API4.0 v0.15.4 | PID 1234>1280 | 7979 refused 8s | pid_changed',
+        },
+      };
+    } else if (id === '38') {
+      result = {
+        packageVersion: '0.6.7',
+        tvPlatformVersion: '5.5',
+        launchedPid: 4321,
+        diagnostics: { summary: 'bad 192.168.1.38 leak' },
+      };
+    } else if (id === '39') {
+      result = {
+        packageVersion: '0.6.7',
+        heraldInfo: { version: '0.6.7' },
+      };
+    }
     jobs.set(jobId, { polls: 0, answer: { jobId, status, ...failed, result } });
     if (!autoUpdates) {
       updates.delete(host);

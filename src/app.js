@@ -61,6 +61,9 @@ export function createApp(
       };
     }
     if (job.status !== 'done') throw brands[brand].explain(job);
+    if (typeof brands[brand].report === 'function') {
+      return brands[brand].report(host, job);
+    }
     if (!brands[brand].started(job)) {
       return {
         en: `Herald is installed on ${host}. Open it on the TV, then pair the TV in the Herald integration.`,
@@ -107,15 +110,21 @@ export function createApp(
   async function listTvs(brand) {
     const installer = installers[brand];
     const messages = new Map();
+    const keepJobReport = new Set();
     for (const host of installer.jobs.keys()) {
       try {
-        messages.set(host, { ok: true, ...report(brand, host, await installer.job(host)) });
+        const job = await installer.job(host);
+        if (job.status === 'done' && !brands[brand].started(job)) {
+          keepJobReport.add(host);
+        }
+        messages.set(host, { ok: true, ...report(brand, host, job) });
       } catch (error) {
         const { en, fr } = error.text ?? { en: error.message, fr: error.message };
         messages.set(host, { en: `${host}: ${en}`, fr: `${host} : ${fr}` });
       }
     }
     for (const { host, version, days, stopped } of await brands[brand].installed()) {
+      if (keepJobReport.has(host)) continue;
       const state = stopped
         ? {
             en: 'updates have stopped. Use "Check a TV", then install Herald again.',
