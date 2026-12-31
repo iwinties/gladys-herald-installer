@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-31
+
 ### Changed
 
 - **Check a TV** on Samsung now shows the TV's Tizen version and whether Herald is already
@@ -55,7 +57,8 @@
 - Check a TV: find what is still missing before installing.
 - Daily updates, and renewal of the Developer Mode of LG TVs.
 
-[Unreleased]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/iwinties/gladys-herald-installer/compare/v0.1.0...v0.1.1

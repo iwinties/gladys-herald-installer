@@ -1,6 +1,6 @@
 {
   "name": "gladys-herald-installer",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Install Herald on Samsung and LG TVs from Gladys Assistant.",
   "type": "module",
